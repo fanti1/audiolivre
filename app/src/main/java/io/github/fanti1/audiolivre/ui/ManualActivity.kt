@@ -34,7 +34,7 @@ class ManualActivity : ComponentActivity() {
 
 // Section title, then its bullets.
 private val SECTIONS = listOf(
-        R.string.manual_s1 to listOf(R.string.manual_s1_1, R.string.manual_s1_2, R.string.manual_s1_3, R.string.manual_s1_4),
+        R.string.manual_s1 to listOf(R.string.manual_s1_1, R.string.manual_s1_2, R.string.manual_s1_3, R.string.manual_s1_4, R.string.manual_s1_5),
         R.string.manual_s2 to listOf(R.string.manual_s2_1, R.string.manual_s2_2, R.string.manual_s2_3, R.string.manual_s2_4, R.string.manual_s2_5, R.string.manual_s2_6, R.string.manual_s2_7),
         R.string.manual_s3 to listOf(R.string.manual_s3_1, R.string.manual_s3_2, R.string.manual_s3_3, R.string.manual_s3_4, R.string.manual_s3_5, R.string.manual_s3_6),
         R.string.manual_s4 to listOf(R.string.manual_s4_1, R.string.manual_s4_2, R.string.manual_s4_3, R.string.manual_s4_4),

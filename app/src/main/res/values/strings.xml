@@ -366,4 +366,5 @@
     <string name="translation_error">Translation error</string>
     <string name="next_page">Next page</string>
     <string name="previous_page">Previous page</string>
+    <string name="manual_s1_5">You can also open a book straight from another app (Files, WhatsApp, e-mail, Downloads): tap the file and choose Audiolivre. Choose “Always” to make Audiolivre the default app for that type of file.</string>
 </resources>

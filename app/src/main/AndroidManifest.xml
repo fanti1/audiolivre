@@ -28,6 +28,104 @@
             </intent-filter>
         </activity>
 
+        <!-- "Open with Audiolivre", and the choice of Audiolivre as the default app for books. -->
+        <activity
+            android:name=".ui.OpenWithActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/epub+zip" />
+                <data android:mimeType="application/x-mobipocket-ebook" />
+                <data android:mimeType="application/vnd.amazon.ebook" />
+                <data android:mimeType="application/vnd.amazon.mobi8-ebook" />
+                <data android:mimeType="application/x-fictionbook+xml" />
+                <data android:mimeType="application/x-fictionbook" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="application/vnd.oasis.opendocument.text" />
+                <data android:mimeType="application/rtf" />
+                <data android:mimeType="text/rtf" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="application/xhtml+xml" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="text/x-markdown" />
+            </intent-filter>
+            <!-- Kindle, FB2 and Markdown files rarely carry a type of their own and arrive as a generic binary:
+                 those are recognised by their name. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:pathPattern=".*\.epub" />
+                <data android:pathPattern=".*\..*\.epub" />
+                <data android:pathPattern=".*\.mobi" />
+                <data android:pathPattern=".*\..*\.mobi" />
+                <data android:pathPattern=".*\.azw" />
+                <data android:pathPattern=".*\..*\.azw" />
+                <data android:pathPattern=".*\.azw3" />
+                <data android:pathPattern=".*\..*\.azw3" />
+                <data android:pathPattern=".*\.kf8" />
+                <data android:pathPattern=".*\..*\.kf8" />
+                <data android:pathPattern=".*\.prc" />
+                <data android:pathPattern=".*\..*\.prc" />
+                <data android:pathPattern=".*\.fb2" />
+                <data android:pathPattern=".*\..*\.fb2" />
+                <data android:pathPattern=".*\.fb2.zip" />
+                <data android:pathPattern=".*\..*\.fb2.zip" />
+                <data android:pathPattern=".*\.docx" />
+                <data android:pathPattern=".*\..*\.docx" />
+                <data android:pathPattern=".*\.odt" />
+                <data android:pathPattern=".*\..*\.odt" />
+                <data android:pathPattern=".*\.rtf" />
+                <data android:pathPattern=".*\..*\.rtf" />
+                <data android:pathPattern=".*\.md" />
+                <data android:pathPattern=".*\..*\.md" />
+                <data android:pathPattern=".*\.markdown" />
+                <data android:pathPattern=".*\..*\.markdown" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/epub+zip" />
+                <data android:mimeType="application/x-mobipocket-ebook" />
+                <data android:mimeType="application/vnd.amazon.ebook" />
+                <data android:mimeType="application/vnd.amazon.mobi8-ebook" />
+                <data android:mimeType="application/x-fictionbook+xml" />
+                <data android:mimeType="application/x-fictionbook" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="application/vnd.oasis.opendocument.text" />
+                <data android:mimeType="application/rtf" />
+                <data android:mimeType="text/rtf" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="application/xhtml+xml" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/markdown" />
+                <data android:mimeType="text/x-markdown" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.books"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/opened_books" />
+        </provider>
+
         <activity
             android:name=".ui.VoiceSettingsActivity"
             android:theme="@style/Theme.EbookReader" />

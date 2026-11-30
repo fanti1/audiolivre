@@ -109,6 +109,8 @@ Você só escolhe o livro e aperta ▶️. A voz do narrador já vem com o app. 
 
 Não precisa se preocupar com o nome do arquivo: o app reconhece o formato pelo conteúdo. Livros do **Project Gutenberg** abrem sem o aviso em inglês que vem no começo e no fim.
 
+**Abra direto de outro app:** toque num livro no app Arquivos, num download, no WhatsApp ou num anexo de e-mail e escolha **Audiolivre**. Ele entra na biblioteca e já abre para ler. Tocando em **Sempre**, o Audiolivre vira o app padrão para aquele tipo de arquivo.
+
 ### 🌎 Ouça no seu idioma
 
 O app lê no idioma que você escolher na tela **Voz** (de início, o do celular). Abriu um livro em outro idioma? Ele reconhece qual é e pergunta:

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Books received through "Open with", kept by OpenedBooks so the library can reopen them later. -->
+<paths>
+    <files-path name="opened" path="opened/" />
+</paths>

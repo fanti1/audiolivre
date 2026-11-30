@@ -28,6 +28,7 @@ import io.github.fanti1.audiolivre.R
 import io.github.fanti1.audiolivre.data.BookStorage
 import io.github.fanti1.audiolivre.data.CrashLog
 import io.github.fanti1.audiolivre.data.LibraryStore
+import io.github.fanti1.audiolivre.data.OpenedBooks
 import io.github.fanti1.audiolivre.data.RecentFilesStore
 import io.github.fanti1.audiolivre.formats.BookFormat
 import io.github.fanti1.audiolivre.data.ResumePositionStore
@@ -192,6 +193,8 @@ class LibraryActivity : ComponentActivity() {
                 covers.remove(entry.uri)
                 val result = snackbar.showSnackbar(getString(R.string.left_library, entry.title), actionLabel = getString(R.string.undo),
                     duration = SnackbarDuration.Long)
+                // A book that came through "Open with" was a copy kept for the library; gone from it, the copy goes too.
+                if (result != SnackbarResult.ActionPerformed) OpenedBooks.deleteCopy(this, uri)
                 if (result == SnackbarResult.ActionPerformed) {
                     runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                     library.addOrPromote(entry.uri, entry.title, entry.book.sizeBytes)
@@ -227,7 +230,7 @@ internal fun displayName(context: Context, uri: Uri): String? = try {
     null
 }
 
-private fun sizeOf(context: Context, uri: Uri): Long = try {
+internal fun sizeOf(context: Context, uri: Uri): Long = try {
     context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
         ?.use { cursor -> if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else 0L } ?: 0L
 } catch (e: Exception) {
