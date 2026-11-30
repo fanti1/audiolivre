@@ -1,7 +1,9 @@
 package io.github.fanti1.audiolivre.tts
 
 import android.content.Context
+import io.github.fanti1.audiolivre.R
 import io.github.fanti1.audiolivre.data.EventLog
+import io.github.fanti1.audiolivre.data.UserFacingException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
@@ -46,7 +48,7 @@ class ModelDownloader(private val context: Context) {
             partial.deleteRecursively()
             copyAssets(assetDir, partial)
             shared.deleteRecursively()
-            if (!partial.renameTo(shared)) throw IOException("Não foi possível instalar os dados de pronúncia")
+            if (!partial.renameTo(shared)) throw UserFacingException(R.string.err_pronunciation_install)
         }
         VoiceModels.ALL.filter { it.bundled }.forEach { voiceDir(it).deleteRecursively() }
     }
@@ -91,6 +93,12 @@ class ModelDownloader(private val context: Context) {
         val tempArchive = File(context.cacheDir, voice.archiveName)
         try {
             downloadWithProgress(voice.downloadUrl, tempArchive) { done, total -> report(InstallStage.DOWNLOADING, done, total) }
+            voice.sha256?.let { expected ->
+                val actual = sha256Of(tempArchive)
+                if (!actual.equals(expected, ignoreCase = true)) {
+                    throw UserFacingException(R.string.err_voice_corrupt)
+                }
+            }
             // Decompressing ~130 MB of bzip2 takes a while on a phone; without progress it looks frozen at 100%.
             extractTarBz2(tempArchive, dir, stripRootDir = voice.archiveRootDirName) { done, total ->
                 report(InstallStage.INSTALLING, done, total)
@@ -106,6 +114,19 @@ class ModelDownloader(private val context: Context) {
             tempArchive.delete()
         }
         dir
+    }
+
+    private fun sha256Of(file: File): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(1 shl 16)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     fun deleteVoice(voice: VoiceModel) {
@@ -125,7 +146,7 @@ class ModelDownloader(private val context: Context) {
         try {
             val responseCode = connection.responseCode
             if (responseCode !in 200..299) {
-                throw IOException("Servidor respondeu $responseCode ao baixar a voz")
+                throw UserFacingException(R.string.err_server_voice, responseCode)
             }
             val totalBytes = connection.contentLengthLong
             connection.inputStream.use { input ->
@@ -143,7 +164,7 @@ class ModelDownloader(private val context: Context) {
                 }
             }
         } catch (e: SocketTimeoutException) {
-            throw IOException("Conexão muito lenta ou instável — tente novamente", e)
+            throw UserFacingException(R.string.err_slow_connection, cause = e)
         } finally {
             connection.disconnect()
         }

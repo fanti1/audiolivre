@@ -40,6 +40,25 @@ class BookStoreTest {
     }
 
     @Test
+    fun `the language is kept, and books saved before it existed read as Portuguese`() {
+        val english = book().copy(language = "en")
+        val file = tempFile()
+        BookStore.write(file, english, source)
+        assertEquals("en", BookStore.read(file, source)!!.language)
+
+        // The same book as version 1 wrote it: no language after the title.
+        val bytes = file.readBytes()
+        val titleLength = "Título de teste".toByteArray().size
+        val languageAt = 4 + 4 + 8 + 8 + 1 + titleLength
+        val v1 = bytes.copyOfRange(0, languageAt) + bytes.copyOfRange(languageAt + 1 + 2, bytes.size)
+        v1[7] = 1
+        file.writeBytes(v1)
+        val old = BookStore.read(file, source)!!
+        assertEquals("pt", old.language)
+        assertEquals(english.copy(language = "pt"), old)
+    }
+
+    @Test
     fun `a changed source file or a damaged file reads as missing`() {
         val file = tempFile()
         BookStore.write(file, book(), source)

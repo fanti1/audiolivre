@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import io.github.fanti1.audiolivre.R
 import io.github.fanti1.audiolivre.data.BookStorage
 import io.github.fanti1.audiolivre.data.CrashLog
 import io.github.fanti1.audiolivre.data.LibraryStore
@@ -124,8 +125,8 @@ class LibraryActivity : ComponentActivity() {
                 )
                 lastCrash?.let { report ->
                     ErrorReportDialog(
-                        title = "O app fechou por um erro",
-                        intro = "Da última vez o app fechou sozinho. Toque em \"Copiar erro\" e cole o texto numa issue em github.com/fanti1/audiolivre/issues.",
+                        title = getString(R.string.crash_title),
+                        intro = getString(R.string.crash_intro),
                         report = report,
                         onDismiss = {
                             CrashLog.clear(context)
@@ -142,8 +143,8 @@ class LibraryActivity : ComponentActivity() {
         runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         val already = uri.toString() in known
         val name = withContext(Dispatchers.IO) { displayName(this@LibraryActivity, uri) }
-        library.addOrPromote(uri.toString(), bookTitle(name ?: "Livro"), sizeOf(this@LibraryActivity, uri))
-        if (already) snackbar.showMessage("Esse livro já estava na biblioteca")
+        library.addOrPromote(uri.toString(), bookTitle(name ?: getString(R.string.book_default_title)), sizeOf(this@LibraryActivity, uri))
+        if (already) snackbar.showMessage(getString(R.string.already_in_library))
         openReader(uri)
     }
 
@@ -160,7 +161,7 @@ class LibraryActivity : ComponentActivity() {
         when (action) {
             BookAction.OPEN -> {
                 if (!entry.available) {
-                    snackbar.showMessage("Não encontrei o arquivo deste livro. Ele pode ter sido movido ou apagado.")
+                    snackbar.showMessage(getString(R.string.book_file_missing))
                     return
                 }
                 library.markOpened(entry.uri)
@@ -179,7 +180,7 @@ class LibraryActivity : ComponentActivity() {
                 stopReading(entry.uri)
                 resume.clear(entry.uri)
                 library.resetProgress(entry.uri)
-                snackbar.showMessage("“${entry.title}” volta ao começo")
+                snackbar.showMessage(getString(R.string.back_to_start, entry.title))
             }
 
             BookAction.REMOVE -> {
@@ -189,7 +190,7 @@ class LibraryActivity : ComponentActivity() {
                 library.remove(entry.uri)
                 storage.forget(uri)
                 covers.remove(entry.uri)
-                val result = snackbar.showSnackbar("“${entry.title}” saiu da biblioteca", actionLabel = "Desfazer",
+                val result = snackbar.showSnackbar(getString(R.string.left_library, entry.title), actionLabel = getString(R.string.undo),
                     duration = SnackbarDuration.Long)
                 if (result == SnackbarResult.ActionPerformed) {
                     runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }

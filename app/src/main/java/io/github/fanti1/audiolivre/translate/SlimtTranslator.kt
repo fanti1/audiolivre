@@ -1,5 +1,8 @@
 package io.github.fanti1.audiolivre.translate
 
+import io.github.fanti1.audiolivre.R
+import io.github.fanti1.audiolivre.data.UserFacingException
+
 // Turns a batch of texts in one language into another. Each text may hold several sentences; the engine
 // splits and joins them itself.
 interface MachineTranslator : AutoCloseable {
@@ -34,7 +37,7 @@ class SlimtTranslator private constructor(
         // Loads every model of a route, in order. Each folder holds one direction's model, shortlist and
         // vocabulary files, as TranslationModelStore leaves them.
         fun open(store: TranslationModelStore, route: List<ModelPair>): SlimtTranslator {
-            check(isAvailable) { "O tradutor não está disponível nesta versão do app." }
+            if (!isAvailable) throw UserFacingException(R.string.err_translator_unavailable)
             require(route.size in 1..2) { "rota de tradução inválida: ${route.map { it.id }}" }
             val workers = Runtime.getRuntime().availableProcessors().coerceIn(1, MAX_WORKERS)
             val service = nativeNewService(workers)

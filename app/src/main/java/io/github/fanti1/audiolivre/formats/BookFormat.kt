@@ -1,5 +1,7 @@
 package io.github.fanti1.audiolivre.formats
 
+import io.github.fanti1.audiolivre.R
+
 enum class BookFormat(val label: String) {
     PDF("PDF"),
     EPUB("EPUB"),
@@ -70,13 +72,13 @@ enum class BookFormat(val label: String) {
                 ZipArchive.isZip(bytes) -> zipFormat(bytes, name)
                 head.startsWith("{\\rtf") -> RTF
                 bytes.size >= 4 && (bytes[0].toInt() and 0xFF) == 0xD0 && (bytes[1].toInt() and 0xFF) == 0xCF ->
-                    throw UnsupportedBookException("Arquivos .doc antigos do Word não são suportados. Abra no Word ou no LibreOffice e salve como .docx.")
+                    throw UnsupportedBookException(R.string.err_doc)
                 head.contains("<FictionBook") -> FB2
                 byName == MARKDOWN || byName == TXT -> byName
                 Regex("""<(!doctype\s+html|html[\s>])""", RegexOption.IGNORE_CASE).containsMatchIn(head) -> HTML
                 byName != null && byName != PDF && byName != EPUB && byName != DOCX && byName != ODT && byName != MOBI -> byName
                 looksLikeText(bytes) -> TXT
-                else -> throw UnsupportedBookException("O app não reconhece este tipo de arquivo.")
+                else -> throw UnsupportedBookException(R.string.err_unknown_type)
             }
         }
 
@@ -90,10 +92,10 @@ enum class BookFormat(val label: String) {
                 zip.contains("META-INF/container.xml") -> EPUB
                 zip.names.any { it.endsWith(".fb2", ignoreCase = true) } -> FB2
                 mimetype?.startsWith("application/vnd.oasis.opendocument") == true ->
-                    throw UnsupportedBookException("Planilhas e apresentações não são livros: o app lê documentos de texto.")
+                    throw UnsupportedBookException(R.string.err_spreadsheet)
                 name.endsWith(".cbz") || zip.names.all { it.substringAfterLast('.').lowercase() in IMAGE_EXTENSIONS || it.endsWith('/') } ->
-                    throw UnsupportedBookException("Este arquivo só tem imagens (como um gibi): não há texto para ler.")
-                else -> throw UnsupportedBookException("Este arquivo compactado não tem um livro que o app reconheça.")
+                    throw UnsupportedBookException(R.string.err_images_only)
+                else -> throw UnsupportedBookException(R.string.err_zip_no_book)
             }
         }
 

@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -119,21 +120,22 @@ fun LibraryScreen(
         if (continueReading != null && gridState.firstVisibleItemIndex <= 2) gridState.scrollToItem(0)
     }
 
+    val addBook = stringResource(R.string.add_book)
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbarHost) },
         topBar = {
             LargeTopAppBar(
-                title = { Text("Biblioteca", modifier = Modifier.semantics { heading() }) },
+                title = { Text(stringResource(R.string.library_title), modifier = Modifier.semantics { heading() }) },
                 actions = {
                     IconButton(onClick = onSettings) {
-                        Icon(painterResource(R.drawable.ic_voice), contentDescription = "Voz")
+                        Icon(painterResource(R.drawable.ic_voice), contentDescription = stringResource(R.string.action_voice))
                     }
                     IconButton(onClick = onManual) {
-                        Icon(painterResource(R.drawable.ic_help), contentDescription = "Como usar")
+                        Icon(painterResource(R.drawable.ic_help), contentDescription = stringResource(R.string.action_manual))
                     }
                     IconButton(onClick = onAbout) {
-                        Icon(painterResource(R.drawable.ic_info), contentDescription = "Sobre")
+                        Icon(painterResource(R.drawable.ic_info), contentDescription = stringResource(R.string.action_about))
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -144,9 +146,9 @@ fun LibraryScreen(
                 ExtendedFloatingActionButton(
                     onClick = onAdd,
                     icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-                    text = { Text("Adicionar livro") },
+                    text = { Text(stringResource(R.string.add_book)) },
                     // The button's label lives in an animated slot TalkBack doesn't read; name it outright.
-                    modifier = Modifier.semantics { contentDescription = "Adicionar livro" },
+                    modifier = Modifier.semantics { contentDescription = addBook },
                 )
             }
         },
@@ -175,7 +177,7 @@ fun LibraryScreen(
                 }
                 item(span = { GridItemSpan(maxLineSpan) }, key = "header") {
                     Text(
-                        "Todos os livros",
+                        stringResource(R.string.all_books),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 6.dp),
@@ -197,40 +199,38 @@ fun LibraryScreen(
     confirmRemoval?.let { entry ->
         AlertDialog(
             onDismissRequest = { confirmRemoval = null },
-            title = { Text("Remover “${entry.title}”?") },
+            title = { Text(stringResource(R.string.remove_title, entry.title)) },
             text = {
                 Text(
-                    "Sai da biblioteca, junto com o texto já extraído e a posição de leitura. " +
-                        "O arquivo do livro continua no seu celular.",
+                    stringResource(R.string.remove_body),
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     confirmRemoval = null
                     onAction(entry, BookAction.REMOVE)
-                }) { Text("Remover") }
+                }) { Text(stringResource(R.string.remove)) }
             },
-            dismissButton = { TextButton(onClick = { confirmRemoval = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { confirmRemoval = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
     confirmReimport?.let { entry ->
         AlertDialog(
             onDismissRequest = { confirmReimport = null },
-            title = { Text("Importar de novo?") },
+            title = { Text(stringResource(R.string.reimport_title)) },
             text = {
                 Text(
-                    "O texto é extraído do arquivo outra vez e as páginas são remontadas. Sua posição de leitura é " +
-                        "mantida. Um livro traduzido é traduzido de novo, o que leva alguns minutos.",
+                    stringResource(R.string.reimport_body),
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     confirmReimport = null
                     onAction(entry, BookAction.REIMPORT)
-                }) { Text("Importar de novo") }
+                }) { Text(stringResource(R.string.reimport)) }
             },
-            dismissButton = { TextButton(onClick = { confirmReimport = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { confirmReimport = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
@@ -248,7 +248,7 @@ private fun ContinueReading(entry: LibraryEntry, onClick: () -> Unit) {
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "Continuar lendo",
+                    stringResource(R.string.continue_reading),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
@@ -290,16 +290,21 @@ private fun BookCard(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val status = when {
-        !entry.available -> "Arquivo não encontrado"
+        !entry.available -> stringResource(R.string.file_not_found)
         entry.translation != null -> translationLabel(entry.translation)
         else -> progressLabel(entry.book)
     }
     // For TalkBack the cover, title, progress and menu are one item: "Dom Casmurro, 37% lido", opened with a
     // double tap, with the menu's choices as actions. The cover and its button keep working for touch.
+    val reimport = stringResource(R.string.reimport)
+    val restart = stringResource(R.string.restart_book)
+    val remove = stringResource(R.string.remove_from_library)
+    val open = stringResource(R.string.open)
+    val options = stringResource(R.string.options)
     val actions = buildList {
-        if (entry.available) add(CustomAccessibilityAction("Importar de novo") { onReimport(); true })
-        if (entry.book.started) add(CustomAccessibilityAction("Recomeçar do início") { onRestart(); true })
-        add(CustomAccessibilityAction("Remover da biblioteca") { onRemove(); true })
+        if (entry.available) add(CustomAccessibilityAction(reimport) { onReimport(); true })
+        if (entry.book.started) add(CustomAccessibilityAction(restart) { onRestart(); true })
+        add(CustomAccessibilityAction(remove) { onRemove(); true })
     }
     Column(
         modifier = Modifier
@@ -307,7 +312,7 @@ private fun BookCard(
             .semantics(mergeDescendants = true) {
                 contentDescription = "${entry.title}, $status"
                 role = Role.Button
-                onClick(label = "Abrir") { onOpen(); true }
+                onClick(label = open) { onOpen(); true }
                 customActions = actions
             },
     ) {
@@ -320,8 +325,8 @@ private fun BookCard(
                     .combinedClickable(
                         onClick = onOpen,
                         onLongClick = { menuOpen = true },
-                        onClickLabel = "Abrir “${entry.title}”",
-                        onLongClickLabel = "Opções",
+                        onClickLabel = stringResource(R.string.open_book, entry.title),
+                        onLongClickLabel = options,
                     ),
             )
             // 48 dp to touch (the minimum for a finger), drawn as a 32 dp circle so it doesn't cover the cover.
@@ -331,7 +336,7 @@ private fun BookCard(
                     .align(Alignment.TopEnd)
                     .size(48.dp)
                     .clip(CircleShape)
-                    .clickable(onClickLabel = "Opções") { menuOpen = true },
+                    .clickable(onClickLabel = options) { menuOpen = true },
             ) {
                 Surface(
                     color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f),
@@ -341,26 +346,26 @@ private fun BookCard(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             painterResource(R.drawable.ic_more_vert),
-                            contentDescription = "Opções de “${entry.title}”",
+                            contentDescription = stringResource(R.string.options_of, entry.title),
                             tint = MaterialTheme.colorScheme.inverseOnSurface,
                             modifier = Modifier.size(18.dp),
                         )
                     }
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    MenuItem("Abrir", R.drawable.ic_play, enabled = entry.available) {
+                    MenuItem(open, R.drawable.ic_play, enabled = entry.available) {
                         menuOpen = false
                         onOpen()
                     }
-                    MenuItem("Importar de novo", R.drawable.ic_refresh, enabled = entry.available) {
+                    MenuItem(reimport, R.drawable.ic_refresh, enabled = entry.available) {
                         menuOpen = false
                         onReimport()
                     }
-                    MenuItem("Recomeçar do início", R.drawable.ic_restart, enabled = entry.book.started) {
+                    MenuItem(restart, R.drawable.ic_restart, enabled = entry.book.started) {
                         menuOpen = false
                         onRestart()
                     }
-                    MenuItem("Remover da biblioteca", R.drawable.ic_delete) {
+                    MenuItem(remove, R.drawable.ic_delete) {
                         menuOpen = false
                         onRemove()
                     }
@@ -474,17 +479,19 @@ private fun TypographicCover(title: String) {
     }
 }
 
+@Composable
 private fun translationLabel(step: TranslationStep): String = when (step) {
-    is TranslationStep.Translating -> "Traduzindo… ${step.percent}%"
-    is TranslationStep.Downloading -> "Baixando o tradutor…"
-    else -> "Preparando a tradução…"
+    is TranslationStep.Translating -> stringResource(R.string.translating_percent, step.percent)
+    is TranslationStep.Downloading -> stringResource(R.string.downloading_translator)
+    else -> stringResource(R.string.preparing_translation)
 }
 
+@Composable
 private fun progressLabel(book: LibraryBook): String = when {
-    !book.started -> "Não começado"
-    book.progress >= 0.995f -> "Concluído"
-    book.totalChars > 0 -> "${(book.progress * 100).toInt()}% lido"
-    else -> "Em leitura"
+    !book.started -> stringResource(R.string.not_started)
+    book.progress >= 0.995f -> stringResource(R.string.finished)
+    book.totalChars > 0 -> stringResource(R.string.percent_read, (book.progress * 100).toInt())
+    else -> stringResource(R.string.reading)
 }
 
 @Composable
@@ -511,10 +518,10 @@ private fun EmptyLibrary(onAdd: () -> Unit, modifier: Modifier = Modifier) {
             )
         }
         Spacer(Modifier.height(24.dp))
-        Text("Sua biblioteca está vazia", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.empty_library), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Adicione um livro (PDF, EPUB, Kindle, Word, TXT…) e o app lê pra você em voz alta, mesmo sem internet.",
+            stringResource(R.string.empty_library_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -523,7 +530,7 @@ private fun EmptyLibrary(onAdd: () -> Unit, modifier: Modifier = Modifier) {
         Button(onClick = onAdd) {
             Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Adicionar livro")
+            Text(stringResource(R.string.add_book))
         }
     }
 }

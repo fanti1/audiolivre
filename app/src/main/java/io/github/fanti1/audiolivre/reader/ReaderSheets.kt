@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.fanti1.audiolivre.R
 import io.github.fanti1.audiolivre.book.BookDocument
 import io.github.fanti1.audiolivre.data.FONT_SIZES_SP
 import io.github.fanti1.audiolivre.data.HighlightStyle
@@ -82,9 +84,9 @@ fun AppearanceSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
         ) {
-            Text("Aparência", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.appearance), style = MaterialTheme.typography.titleLarge)
 
-            SectionLabel("Fonte")
+            SectionLabel(stringResource(R.string.font))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FontChoice("Literata", LiterataFamily, prefs.font == ReadingFont.LITERATA, Modifier.weight(1f)) {
                     update { setFont(ReadingFont.LITERATA) }
@@ -94,15 +96,15 @@ fun AppearanceSheet(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 12.dp)) {
-                FontChoice("Atkinson", AtkinsonFamily, prefs.font == ReadingFont.ATKINSON, Modifier.weight(1f), hint = "para baixa visão") {
+                FontChoice("Atkinson", AtkinsonFamily, prefs.font == ReadingFont.ATKINSON, Modifier.weight(1f), hint = stringResource(R.string.font_hint_low_vision)) {
                     update { setFont(ReadingFont.ATKINSON) }
                 }
-                FontChoice("OpenDyslexic", OpenDyslexicFamily, prefs.font == ReadingFont.OPENDYSLEXIC, Modifier.weight(1f), hint = "para dislexia") {
+                FontChoice("OpenDyslexic", OpenDyslexicFamily, prefs.font == ReadingFont.OPENDYSLEXIC, Modifier.weight(1f), hint = stringResource(R.string.font_hint_dyslexia)) {
                     update { setFont(ReadingFont.OPENDYSLEXIC) }
                 }
             }
 
-            SectionLabel("Tamanho do texto")
+            SectionLabel(stringResource(R.string.text_size))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FilledTonalButton(
                     onClick = { update { setFontSize(FONT_SIZES_SP[sizeIndex - 1]) } },
@@ -120,61 +122,71 @@ fun AppearanceSheet(
                 ) { Text("A", fontFamily = LiterataFamily, fontSize = 22.sp) }
             }
 
-            SectionLabel("Espaço entre linhas")
+            SectionLabel(stringResource(R.string.line_spacing))
             Segmented(
-                options = LINE_SPACINGS.zip(listOf("Compacto", "Normal", "Amplo", "Extra")),
+                options = LINE_SPACINGS.zip(
+                    listOf(R.string.spacing_compact, R.string.spacing_normal, R.string.spacing_wide, R.string.spacing_extra).map { stringResource(it) },
+                ),
                 selected = spacing,
                 onSelect = { update { setLineSpacing(it) } },
             )
 
-            SectionLabel("Margens")
+            SectionLabel(stringResource(R.string.margins))
             Segmented(
-                options = listOf(PageMargin.NARROW to "Estreitas", PageMargin.NORMAL to "Normais", PageMargin.WIDE to "Largas"),
+                options = listOf(
+                    PageMargin.NARROW to stringResource(R.string.margins_narrow),
+                    PageMargin.NORMAL to stringResource(R.string.margins_normal),
+                    PageMargin.WIDE to stringResource(R.string.margins_wide),
+                ),
                 selected = prefs.margin,
                 onSelect = { update { setMargin(it) } },
             )
 
-            SectionLabel("Alinhamento")
+            SectionLabel(stringResource(R.string.alignment))
             Segmented(
-                options = listOf(TextAlignment.JUSTIFY to "Justificado", TextAlignment.LEFT to "À esquerda"),
+                options = listOf(TextAlignment.JUSTIFY to stringResource(R.string.align_justify), TextAlignment.LEFT to stringResource(R.string.align_left)),
                 selected = prefs.alignment,
                 onSelect = { update { setAlignment(it) } },
             )
 
-            SectionLabel("Tema da página")
+            SectionLabel(stringResource(R.string.page_theme))
             Segmented(
                 options = listOf(
-                    ReaderTheme.DARK to "Escuro",
-                    ReaderTheme.SEPIA to "Sépia",
-                    ReaderTheme.LIGHT to "Claro",
-                    ReaderTheme.HIGH_CONTRAST to "Contraste",
+                    ReaderTheme.DARK to stringResource(R.string.theme_dark),
+                    ReaderTheme.SEPIA to stringResource(R.string.theme_sepia),
+                    ReaderTheme.LIGHT to stringResource(R.string.theme_light),
+                    ReaderTheme.HIGH_CONTRAST to stringResource(R.string.theme_contrast),
                 ),
                 selected = prefs.theme,
                 onSelect = { update { setTheme(it) } },
             )
 
-            SectionLabel("Destaque da frase lida")
+            SectionLabel(stringResource(R.string.highlight))
             Segmented(
-                options = listOf(HighlightStyle.SOFT to "Suave", HighlightStyle.STRONG to "Forte", HighlightStyle.UNDERLINE to "Sublinhado"),
+                options = listOf(
+                    HighlightStyle.SOFT to stringResource(R.string.highlight_soft),
+                    HighlightStyle.STRONG to stringResource(R.string.highlight_strong),
+                    HighlightStyle.UNDERLINE to stringResource(R.string.highlight_underline),
+                ),
                 selected = prefs.highlightStyle,
                 onSelect = { update { setHighlightStyle(it) } },
             )
             ToggleRow(
-                title = "Modo foco",
-                description = "Escurece o resto da página enquanto lê, deixando só a frase da vez.",
+                title = stringResource(R.string.focus_mode),
+                description = stringResource(R.string.focus_mode_body),
                 checked = prefs.focusMode,
                 onChange = { value -> update { setFocusMode(value) } },
             )
             ToggleRow(
-                title = "Controles grandes",
-                description = "Botões de tocar e pular frase maiores, mais fáceis de acertar.",
+                title = stringResource(R.string.big_controls),
+                description = stringResource(R.string.big_controls_body),
                 checked = prefs.largeControls,
                 onChange = { value -> update { setLargeControls(value) } },
             )
 
-            SectionLabel("Brilho")
+            SectionLabel(stringResource(R.string.brightness))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Usar o brilho do sistema", modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.system_brightness), modifier = Modifier.weight(1f))
                 Switch(
                     checked = prefs.brightnessOverride < 0f,
                     onCheckedChange = { useSystem -> update { setBrightnessOverride(if (useSystem) -1f else 0.5f) } },
@@ -209,13 +221,13 @@ fun TableOfContentsSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(
-            "Sumário",
+            stringResource(R.string.contents),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
         )
         if (chapters.size <= 1) {
             Text(
-                "Este livro não tem capítulos marcados.",
+                stringResource(R.string.no_chapters),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp),

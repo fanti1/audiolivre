@@ -1,6 +1,8 @@
 package io.github.fanti1.audiolivre.translate
 
 import android.content.Context
+import io.github.fanti1.audiolivre.R
+import io.github.fanti1.audiolivre.data.UserFacingException
 import io.github.fanti1.audiolivre.tts.InstallProgress
 import io.github.fanti1.audiolivre.tts.InstallStage
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +45,7 @@ class TranslationModelStore(private val context: Context) {
                 catalogFile.writeText(json)
                 return@runInterruptible catalog.also { remember(catalogFile.lastModified(), it) }
             } catch (e: Exception) {
-                if (cached == null) throw IOException("Sem internet para buscar o tradutor. Conecte-se e tente de novo.", e)
+                if (cached == null) throw UserFacingException(R.string.err_no_internet_translator, cause = e)
             }
         }
         // The registry is 400 KB of JSON; parsed once, it serves every book until the file changes.
@@ -100,7 +102,7 @@ class TranslationModelStore(private val context: Context) {
         val connection = open(ATTACHMENTS_URL + file.location)
         try {
             if (connection.responseCode !in 200..299) {
-                throw IOException("Servidor respondeu ${connection.responseCode} ao baixar o tradutor")
+                throw UserFacingException(R.string.err_server_translator, connection.responseCode)
             }
             val digest = MessageDigest.getInstance("SHA-256")
             var read = 0L
@@ -119,11 +121,11 @@ class TranslationModelStore(private val context: Context) {
             }
             val hash = digest.digest().joinToString("") { "%02x".format(it) }
             if (file.sha256.isNotEmpty() && !hash.equals(file.sha256, ignoreCase = true)) {
-                throw IOException("O arquivo do tradutor chegou corrompido. Tente de novo.")
+                throw UserFacingException(R.string.err_translator_corrupt)
             }
-            if (!temp.renameTo(target)) throw IOException("Não consegui salvar o tradutor no aparelho.")
+            if (!temp.renameTo(target)) throw UserFacingException(R.string.err_translator_save)
         } catch (e: SocketTimeoutException) {
-            throw IOException("Conexão muito lenta ou instável — tente novamente", e)
+            throw UserFacingException(R.string.err_slow_connection, cause = e)
         } finally {
             connection.disconnect()
             temp.delete()
@@ -133,7 +135,7 @@ class TranslationModelStore(private val context: Context) {
     private fun fetchText(url: String): String {
         val connection = open(url)
         try {
-            if (connection.responseCode !in 200..299) throw IOException("Servidor respondeu ${connection.responseCode}")
+            if (connection.responseCode !in 200..299) throw UserFacingException(R.string.err_server, connection.responseCode)
             return connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
         } finally {
             connection.disconnect()

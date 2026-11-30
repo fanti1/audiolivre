@@ -26,10 +26,10 @@ object TranslationJobs {
     // The extracted book, handed from the reader screen to the service in the same process.
     private val pending = ConcurrentHashMap<String, Pending>()
 
-    internal class Pending(val book: BookDocument, val title: String, val language: String)
+    internal class Pending(val book: BookDocument, val title: String, val language: String, val target: String)
 
-    fun start(context: Context, uri: String, title: String, language: String, book: BookDocument) {
-        pending[uri] = Pending(book, title, language)
+    fun start(context: Context, uri: String, title: String, language: String, target: String, book: BookDocument) {
+        pending[uri] = Pending(book, title, language, target)
         set(uri, Status.Running(TranslationStep.Starting))
         ContextCompat.startForegroundService(
             context,

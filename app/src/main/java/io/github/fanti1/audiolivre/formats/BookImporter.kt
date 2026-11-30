@@ -3,10 +3,12 @@ package io.github.fanti1.audiolivre.formats
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import io.github.fanti1.audiolivre.R
 import io.github.fanti1.audiolivre.book.BookBuilder
 import io.github.fanti1.audiolivre.book.BookDocument
 import io.github.fanti1.audiolivre.data.EventLog
 import io.github.fanti1.audiolivre.pdf.PdfTextExtractor
+import io.github.fanti1.audiolivre.translate.canonicalLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -28,14 +30,17 @@ class BookImporter(private val context: Context) {
         var format = BookFormat.PDF
         var size = 0
         val document = runCatching {
-            if (isPdf(uri)) return@runCatching PdfTextExtractor().extractBook(uri, context, fallbackTitle, onProgress)
+            if (isPdf(uri)) return@runCatching PdfTextExtractor().extractBook(uri, context, fallbackTitle, onProgress).copy(language = "")
             withContext(Dispatchers.Default) {
                 val bytes = readAll(uri)
                 size = bytes.size
                 format = BookFormat.detect(displayName(uri), bytes)
-                if (format == BookFormat.PDF) return@withContext PdfTextExtractor().extractBook(uri, context, fallbackTitle, onProgress)
+                if (format == BookFormat.PDF) return@withContext PdfTextExtractor().extractBook(uri, context, fallbackTitle, onProgress).copy(language = "")
                 val book = BookReaders.read(format, bytes, onProgress)
+                // The language is settled after import (BookTranslationFlow); until then it holds what the file
+                // declares, or nothing.
                 BookBuilder.fromBlocks(book.blocks, book.toc, cleanTitle(book.title) ?: fallbackTitle)
+                    .copy(language = book.language?.let(::canonicalLanguage).orEmpty())
             }
         }.onFailure { EventLog.record("importação falhou (${format.label}, ${size / 1024} KB): ${it.javaClass.simpleName}") }.getOrThrow()
         EventLog.record(
@@ -72,14 +77,14 @@ class BookImporter(private val context: Context) {
             val n = input.read(buffer)
             if (n == -1) break
             total += n
-            if (total > MAX_BOOK_BYTES) throw UnsupportedBookException("Este arquivo é grande demais para ser aberto como livro.")
+            if (total > MAX_BOOK_BYTES) throw UnsupportedBookException(R.string.err_too_big)
             out.write(buffer, 0, n)
         }
         out.toByteArray()
     }
 
     private fun open(uri: Uri): InputStream =
-        context.contentResolver.openInputStream(uri) ?: throw UnsupportedBookException("Não consegui abrir o arquivo.")
+        context.contentResolver.openInputStream(uri) ?: throw UnsupportedBookException(R.string.err_cannot_open_file)
 
     private fun displayName(uri: Uri): String? = runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)

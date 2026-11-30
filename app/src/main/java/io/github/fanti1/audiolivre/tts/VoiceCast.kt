@@ -2,8 +2,10 @@ package io.github.fanti1.audiolivre.tts
 
 import io.github.fanti1.audiolivre.data.VoiceSettings
 
-// Which Brazilian voice reads what, and how fast. The narrator always has a voice; a character falls back to the
-// narrator when its voice hasn't been downloaded.
+// Which voice reads what, and how fast. The narrator always has a voice; a character falls back to the narrator
+// when its voice hasn't been downloaded. Character voices are a Portuguese feature: telling a character's gender
+// from the text (DialogueSplitter, NameGender) only knows Portuguese, so a book in another language is read by
+// its language's narrator throughout.
 object VoiceCast {
 
     // Piper speaks around 203 words/min at its natural rate; 0.70 lands near 140, the audiobook pace.
@@ -13,7 +15,8 @@ object VoiceCast {
     // the audio and leaves the pronunciation alone.
     private const val MAX_MODEL_SPEED = 1.25f
 
-    fun voiceId(role: VoiceRole, settings: VoiceSettings): String = when {
+    fun voiceId(role: VoiceRole, settings: VoiceSettings, language: String = "pt"): String = when {
+        language != "pt" -> settings.narratorFor(language)
         role == VoiceRole.NARRATOR || !settings.characterVoices -> settings.narratorVoice
         role == VoiceRole.MALE -> settings.maleCharacterVoice
         else -> settings.femaleCharacterVoice

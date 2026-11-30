@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.IntOffset
+import io.github.fanti1.audiolivre.R
 import io.github.fanti1.audiolivre.book.BookDocument
 import io.github.fanti1.audiolivre.book.BookSentence
 import io.github.fanti1.audiolivre.data.HighlightStyle
@@ -61,6 +63,9 @@ fun KindlePage(
     actions: PageActions,
     modifier: Modifier = Modifier,
 ) {
+    val readFromHere = stringResource(R.string.read_from_here)
+    val nextPage = stringResource(R.string.next_page)
+    val previousPage = stringResource(R.string.previous_page)
     val layouts = remember(page, spec, measurer) {
         page.slices.map { slice ->
             val paragraph = book.paragraphs[slice.paragraph]
@@ -133,9 +138,9 @@ fun KindlePage(
                         contentDescription = text
                         if (paragraph.isHeading) heading()
                         customActions = listOf(
-                            CustomAccessibilityAction("Ler a partir daqui") { currentActions.onReadFrom(sentence); true },
-                            CustomAccessibilityAction("Próxima página") { currentActions.onNextPage(); true },
-                            CustomAccessibilityAction("Página anterior") { currentActions.onPreviousPage(); true },
+                            CustomAccessibilityAction(readFromHere) { currentActions.onReadFrom(sentence); true },
+                            CustomAccessibilityAction(nextPage) { currentActions.onNextPage(); true },
+                            CustomAccessibilityAction(previousPage) { currentActions.onPreviousPage(); true },
                         )
                     },
             )

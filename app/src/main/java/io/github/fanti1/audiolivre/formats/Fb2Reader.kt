@@ -1,5 +1,6 @@
 package io.github.fanti1.audiolivre.formats
 
+import io.github.fanti1.audiolivre.R
 import java.util.Base64
 
 // FictionBook 2: one XML file (sometimes zipped) with the metadata, the text in nested <section>s with their
@@ -13,6 +14,7 @@ internal object Fb2Reader {
         val collector = BlockCollector()
         val toc = mutableListOf<TocEntry>()
         var title: String? = null
+        var language: String? = null
         val author = StringBuilder()
         var inTitleInfo = false
         var inAuthor = false
@@ -30,7 +32,7 @@ internal object Fb2Reader {
                 is MarkupEvent.Start -> when (event.name) {
                     "title-info" -> inTitleInfo = true
                     "author" -> if (inTitleInfo && author.isEmpty()) inAuthor = true
-                    "book-title", "first-name", "middle-name", "last-name" -> if (inTitleInfo && !event.selfClosing) {
+                    "book-title", "first-name", "middle-name", "last-name", "lang" -> if (inTitleInfo && !event.selfClosing) {
                         capture = event.name
                         captured.setLength(0)
                     }
@@ -63,9 +65,10 @@ internal object Fb2Reader {
                 is MarkupEvent.End -> when (event.name) {
                     "title-info" -> inTitleInfo = false
                     "author" -> inAuthor = false
-                    "book-title", "first-name", "middle-name", "last-name" -> if (capture == event.name) {
+                    "book-title", "first-name", "middle-name", "last-name", "lang" -> if (capture == event.name) {
                         val value = captured.toString().trim()
-                        if (event.name == "book-title") title = value.ifEmpty { null }
+                        if (event.name == "lang") language = value.ifEmpty { null }
+                        else if (event.name == "book-title") title = value.ifEmpty { null }
                         else if (inAuthor && value.isNotEmpty()) author.append(if (author.isEmpty()) value else " $value")
                         capture = null
                     }
@@ -99,7 +102,7 @@ internal object Fb2Reader {
                 }
             }
         }
-        return ImportedBook(title, author.toString().ifEmpty { null }, collector.finish(), toc)
+        return ImportedBook(title, author.toString().ifEmpty { null }, collector.finish(), toc, language)
     }
 
     fun cover(bytes: ByteArray): ByteArray? = runCatching {
@@ -139,6 +142,6 @@ internal object Fb2Reader {
         if (!ZipArchive.isZip(bytes)) return bytes
         val zip = ZipArchive(bytes)
         val name = zip.names.firstOrNull { it.endsWith(".fb2", ignoreCase = true) } ?: zip.names.firstOrNull()
-        return name?.let(zip::read) ?: throw UnsupportedBookException("Este arquivo FB2 compactado está vazio.")
+        return name?.let(zip::read) ?: throw UnsupportedBookException(R.string.err_fb2_empty)
     }
 }

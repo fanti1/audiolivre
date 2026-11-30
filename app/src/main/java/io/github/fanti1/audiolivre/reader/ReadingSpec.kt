@@ -33,6 +33,8 @@ data class ReadingSpec(
     val lineSpacing: Float,
     val font: ReadingFont,
     val alignment: TextAlignment,
+    // The book's language: line breaks and hyphenation follow its rules, not the phone's.
+    val language: String = "pt",
 ) {
     private val lineHeightPx: Float get() = fontSizeSp * fontScale * density * lineSpacing
 
@@ -55,15 +57,18 @@ data class ReadingSpec(
             else -> TextAlign.Start
         },
         textIndent = if (isHeading) TextIndent.None else TextIndent(firstLine = PARAGRAPH_INDENT_EM.em),
-        // Without an explicit pt-BR locale, a phone set to English would hyphenate with English patterns.
-        localeList = LocaleList("pt-BR"),
+        // Without the book's own locale, a phone set to English would hyphenate a Portuguese book with English
+        // patterns.
+        localeList = LocaleList(if (language == "pt") "pt-BR" else language),
         hyphens = Hyphens.Auto,
         lineBreak = LineBreak.Paragraph,
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
     )
 
-    fun cacheKey(): String = listOf(
+    // Portuguese adds nothing, so pages laid out before books had a language are still found.
+    fun cacheKey(): String = listOfNotNull(
         "v$PAGINATION_VERSION", columnWidthPx, pageHeightPx, density, fontScale, fontSizeSp, lineSpacing, font, alignment,
+        language.takeIf { it != "pt" },
     ).joinToString("|")
 }
 

@@ -2,8 +2,9 @@ package io.github.fanti1.audiolivre.tts
 
 enum class VoiceGender { MALE, FEMALE }
 
-// A Piper voice: one small model per voice, each trained on a Brazilian speaker, so the accent is Brazilian by
-// construction. The pronunciation data (espeak-ng) is the same for all of them and is kept once, shared.
+// A Piper voice: one small model per voice, each trained on one speaker of one language, so the accent is
+// that speaker's by construction. The pronunciation data (espeak-ng) is the same for all of them and is kept
+// once, shared: it holds every language.
 data class VoiceModel(
     val id: String,
     val displayName: String,
@@ -22,6 +23,12 @@ data class VoiceModel(
     val noiseScaleW: Float = VoiceModels.NOISE_SCALE_W,
     // Ships inside the APK (assets/tts/<id>/, see app/build.gradle.kts): never downloaded, never deleted.
     val bundled: Boolean = false,
+    // The language it speaks (canonicalLanguage). The Brazilian voices came first, so it defaults to them.
+    val language: String = "pt",
+    // SHA-256 of the archive, checked after downloading: a cut or altered download is never unpacked.
+    val sha256: String? = null,
+    // Where the speaker is from (ISO country code, "GB" for an English voice from Britain); shown with the voice.
+    val region: String? = null,
 ) {
     val downloadUrl: String
         get() = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$archiveName"
@@ -93,7 +100,21 @@ object VoiceModels {
     const val ASSETS_DIR = "tts"
     const val BUNDLED_MODEL = "model.onnx"
 
-    fun byId(id: String): VoiceModel? = ALL.firstOrNull { it.id == id }
+    fun byId(id: String): VoiceModel? = ALL.firstOrNull { it.id == id } ?: OtherLanguageVoices.ALL.firstOrNull { it.id == id }
+
+    // Every voice the app offers, Portuguese first.
+    val EVERY: List<VoiceModel> get() = ALL + OtherLanguageVoices.ALL
+
+    fun forLanguage(language: String): List<VoiceModel> =
+        if (language == "pt") ALL else OtherLanguageVoices.ALL.filter { it.language == language }
+
+    // The languages a book can be heard in.
+    val languages: Set<String> get() = setOf("pt") + OtherLanguageVoices.ALL.map { it.language }
+
+    // The voice a language is read in until the reader picks another: the one that measured best
+    // (qa/voice_bakeoff_multi.py), listed first.
+    fun defaultFor(language: String): VoiceModel? =
+        if (language == "pt") DEFAULT_NARRATOR else OtherLanguageVoices.ALL.firstOrNull { it.language == language }
 
     // The Supertonic model downloaded by earlier versions, no longer used and safe to delete.
     val LEGACY_IDS = listOf("supertonic3")

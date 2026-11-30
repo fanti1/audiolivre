@@ -16,10 +16,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.fanti1.audiolivre.R
 
 // The support report, shown in full before it leaves the phone: the person decides where it goes.
 @Composable
@@ -27,27 +29,26 @@ fun SupportReportDialog(report: String, onShare: () -> Unit, onDismiss: () -> Un
     val clipboard = LocalClipboardManager.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Relatório de suporte") },
+        title = { Text(stringResource(R.string.support_report)) },
         text = {
             Column {
                 Text(
-                    "Isto é tudo o que vai no relatório. Ele só sai do celular se você copiar ou compartilhar. " +
-                        "Mande junto com a descrição do problema numa issue do GitHub.",
+                    stringResource(R.string.support_report_intro),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 ReportText(report)
             }
         },
         confirmButton = {
-            TextButton(onClick = onShare) { Text("Compartilhar") }
+            TextButton(onClick = onShare) { Text(stringResource(R.string.share)) }
         },
         dismissButton = {
             Row {
                 TextButton(onClick = {
                     clipboard.setText(AnnotatedString(report))
                     onDismiss()
-                }) { Text("Copiar") }
-                TextButton(onClick = onDismiss) { Text("Fechar") }
+                }) { Text(stringResource(R.string.copy)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
             }
         },
     )
@@ -58,7 +59,7 @@ fun shareText(context: Context, text: String) {
         .setType("text/plain")
         .putExtra(Intent.EXTRA_SUBJECT, "Relatório de suporte do Audiolivre")
         .putExtra(Intent.EXTRA_TEXT, text)
-    runCatching { context.startActivity(Intent.createChooser(send, "Enviar relatório")) }
+    runCatching { context.startActivity(Intent.createChooser(send, context.getString(R.string.send_report))) }
 }
 
 @Composable
@@ -92,10 +93,10 @@ fun ErrorReportDialog(title: String, intro: String, report: String, onDismiss: (
             TextButton(onClick = {
                 clipboard.setText(AnnotatedString(report))
                 onDismiss()
-            }) { Text("Copiar erro") }
+            }) { Text(stringResource(R.string.copy_error)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Fechar") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
         },
     )
 }

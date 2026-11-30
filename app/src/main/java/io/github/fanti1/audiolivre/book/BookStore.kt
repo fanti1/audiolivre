@@ -19,7 +19,10 @@ object BookStore {
 
     // Bump when the layout below or BookBuilder's output changes; an older file is then read as missing.
     private const val MAGIC = 0x414C4252 // "ALBR"
-    private const val VERSION = 1
+    // Version 2 adds the book's language after its title. Version 1 files are still read: every book they
+    // hold is Portuguese.
+    private const val VERSION = 2
+    private const val VERSION_WITHOUT_LANGUAGE = 1
     private const val BUFFER = 64 * 1024
 
     fun write(file: File, book: BookDocument, source: SourceStamp) {
@@ -29,6 +32,7 @@ object BookStore {
             out.writeLong(source.size)
             out.writeLong(source.lastModified)
             out.writeText(book.title)
+            out.writeText(book.language)
 
             out.writeVarint(book.chapters.size)
             for (chapter in book.chapters) {
@@ -78,19 +82,22 @@ object BookStore {
         if (!file.isFile) return null
         return try {
             DataInputStream(BufferedInputStream(file.inputStream(), BUFFER)).use { input ->
-                if (input.readInt() != MAGIC || input.readInt() != VERSION) return null
+                if (input.readInt() != MAGIC) return null
+                val version = input.readInt()
+                if (version != VERSION && version != VERSION_WITHOUT_LANGUAGE) return null
                 val size = input.readLong()
                 val modified = input.readLong()
                 if (expected != null && (size != expected.size || modified != expected.lastModified)) return null
-                readBook(input)
+                readBook(input, hasLanguage = version >= VERSION)
             }
         } catch (e: IOException) {
             null
         }
     }
 
-    private fun readBook(input: DataInputStream): BookDocument {
+    private fun readBook(input: DataInputStream, hasLanguage: Boolean): BookDocument {
         val title = input.readText()
+        val language = if (hasLanguage) input.readText() else "pt"
         val chapters = List(input.readVarint()) { Chapter(input.readText(), input.readVarint()) }
 
         val paragraphCount = input.readVarint()
@@ -133,7 +140,7 @@ object BookStore {
                 paragraphText = paragraphs[paragraph].text,
             )
         }
-        return BookDocument(title, chapters, paragraphs, sentences)
+        return BookDocument(title, chapters, paragraphs, sentences, language)
     }
 
     private fun packKind(kind: SegmentKind, gender: GenderHint) = kind.ordinal shl 4 or gender.ordinal

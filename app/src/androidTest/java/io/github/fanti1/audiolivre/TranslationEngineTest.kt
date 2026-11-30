@@ -36,7 +36,7 @@ class TranslationEngineTest {
     @Test
     fun translatesEnglishToPortuguese() = runBlocking {
         assumeTrue("engine not built", SlimtTranslator.isAvailable)
-        val route = store.catalog().route("en")!!
+        val route = store.catalog().route("en", "pt")!!
         assertEquals(listOf("en-pt"), route.map { it.id })
         store.install(route)
 
@@ -52,7 +52,7 @@ class TranslationEngineTest {
     @Test
     fun translatesSpanishThroughEnglish() = runBlocking {
         assumeTrue("engine not built", SlimtTranslator.isAvailable)
-        val route = store.catalog().route("es")!!
+        val route = store.catalog().route("es", "pt")!!
         assertEquals(listOf("es-en", "en-pt"), route.map { it.id })
         store.install(route)
 
@@ -63,6 +63,49 @@ class TranslationEngineTest {
         assertEquals(spanish.size, output.size)
         assertTrue(output.joinToString(), output.all { it.isNotBlank() })
     }
+
+    private val portuguese = listOf(
+        "Uma noite destas, vindo da cidade para o Engenho Novo, encontrei no trem da Central um rapaz aqui do bairro.",
+        "— Não, senhor, respondeu ele; mas a casa fica perto da estação, e eu vou a pé.",
+    )
+
+    private val russian = listOf(
+        "Все счастливые семьи похожи друг на друга, каждая несчастливая семья несчастлива по-своему.",
+        "Всё смешалось в доме Облонских.",
+    )
+
+    // Since 1.2 a book goes into the reader's own language, not only into Portuguese.
+    @Test
+    fun translatesPortugueseToEnglish() = runBlocking {
+        assumeTrue("engine not built", SlimtTranslator.isAvailable)
+        val route = store.catalog().route("pt", "en")!!
+        assertEquals(listOf("pt-en"), route.map { it.id })
+        store.install(route)
+        val output = SlimtTranslator.open(store, route).use { translator -> timed("pt→en", portuguese) { translator.translate(portuguese) } }
+        assertEquals(portuguese.size, output.size)
+        assertTrue("does not look like English: ${output[0]}", Regex("""\b(the|a|on|from)\b""").containsMatchIn(output[0]))
+    }
+
+    @Test
+    fun translatesPortugueseToSpanishThroughEnglish() = runBlocking {
+        assumeTrue("engine not built", SlimtTranslator.isAvailable)
+        val route = store.catalog().route("pt", "es")!!
+        assertEquals(listOf("pt-en", "en-es"), route.map { it.id })
+        store.install(route)
+        val output = SlimtTranslator.open(store, route).use { translator -> timed("pt→en→es", portuguese) { translator.translate(portuguese) } }
+        assertTrue("does not look like Spanish: ${output[0]}", Regex("""\b(una|el|en|de)\b""").containsMatchIn(output[0]))
+    }
+
+    @Test
+    fun translatesRussianToFrenchThroughEnglish() = runBlocking {
+        assumeTrue("engine not built", SlimtTranslator.isAvailable)
+        val route = store.catalog().route("ru", "fr")!!
+        assertEquals(listOf("ru-en", "en-fr"), route.map { it.id })
+        store.install(route)
+        val output = SlimtTranslator.open(store, route).use { translator -> timed("ru→en→fr", russian) { translator.translate(russian) } }
+        assertTrue("does not look like French: ${output[0]}", Regex("""\b(les|des|la|est)\b""").containsMatchIn(output[0]))
+    }
+
 
     private fun timed(label: String, input: List<String>, block: () -> List<String>): List<String> {
         val start = System.nanoTime()

@@ -152,3 +152,27 @@ The app also logs, in `events.log` (shown in the support report), how long each 
 | pool on, pattern off (FAST) | ~620 MB | 0.0179 s |
 
 FAST beats the default on both counts. LEAN is chosen on phones with less than 6 GB of RAM, as long as the measured synthesis pace leaves room for its extra ~60% of processor time. Otherwise, a voice that can't keep up would be worse than a fuller memory.
+
+## Languages (1.2)
+
+How the other languages were chosen and checked; the method and the numbers are in docs/IDIOMAS.md. On the PC
+(GPU), in a venv with `sherpa-onnx==1.13.8 faster-whisper jiwer num2words nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"`:
+
+    python qa/language_inventory.py                 # Piper voices x Firefox models, sizes per option
+    python qa/voice_bakeoff_multi.py --assets tts_assets.tsv --flores <flores200_dataset> --out <dir>
+    python qa/whisper_baseline.py --out <dir>       # Whisper on native speakers (FLEURS): the yardstick
+    python qa/voice_catalog.py --results <dir>/results.jsonl --baseline <dir>/baseline.json \
+        --checksums checksum.txt --assets tts_assets.tsv   # writes tts/OtherLanguageVoices.kt
+    python qa/make_voice_samples_multi.py --flores <flores200_dataset> --work <dir>
+
+`checksum.txt` and the asset list come from the sherpa-onnx `tts-models` release. FLORES-200:
+https://dl.fbaipublicfiles.com/nllb/flores200_dataset.tar.gz.
+
+On the emulator:
+
+    adb shell am instrument -w -e class io.github.fanti1.audiolivre.MultilingualVoiceTest \
+        io.github.fanti1.audiolivre.test/androidx.test.runner.AndroidJUnitRunner   # every language, 3 rounds
+    python qa/multilang_walkthrough.py --apk <apk>  # same language / translate / original, per-app locale
+
+`MultilingualVoiceTest` downloads every voice the first time (~1.8 GB). It alternates languages on one
+espeak-ng state, the condition that once crashed natively.

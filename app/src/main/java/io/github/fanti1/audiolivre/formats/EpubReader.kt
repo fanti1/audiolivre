@@ -1,5 +1,6 @@
 package io.github.fanti1.audiolivre.formats
 
+import io.github.fanti1.audiolivre.R
 import java.net.URLDecoder
 
 // EPUB 2 and 3: a ZIP whose package document (OPF) lists the content files in reading order (the spine) and
@@ -11,6 +12,7 @@ internal object EpubReader {
     private class Package(
         val title: String?,
         val author: String?,
+        val language: String?,
         val items: Map<String, Item>,
         val spine: List<Item>,
         val ncx: Item?,
@@ -42,7 +44,7 @@ internal object EpubReader {
         }
         val toc = (pkg.nav?.let { readNav(zip, it, resolve) }.orEmpty())
             .ifEmpty { pkg.ncx?.let { readNcx(zip, it, resolve) }.orEmpty() }
-        return ImportedBook(pkg.title, pkg.author, blocks, toc)
+        return ImportedBook(pkg.title, pkg.author, blocks, toc, pkg.language)
     }
 
     fun cover(bytes: ByteArray): ByteArray? = runCatching {
@@ -64,12 +66,13 @@ internal object EpubReader {
             }
         }
         val path = opfPath ?: zip.names.firstOrNull { it.endsWith(".opf", ignoreCase = true) }
-            ?: throw UnsupportedBookException("Este EPUB está incompleto: falta o índice do livro.")
-        val opf = zip.readText(path) ?: throw UnsupportedBookException("Este EPUB está corrompido.")
+            ?: throw UnsupportedBookException(R.string.err_epub_no_index)
+        val opf = zip.readText(path) ?: throw UnsupportedBookException(R.string.err_epub_corrupt)
         val base = path.substringBeforeLast('/', "")
 
         var title: String? = null
         var author: String? = null
+        var language: String? = null
         var coverId: String? = null
         val items = LinkedHashMap<String, Item>()
         val spineIds = mutableListOf<String>()
@@ -79,7 +82,7 @@ internal object EpubReader {
         Markup.scan(opf) { event ->
             when (event) {
                 is MarkupEvent.Start -> when (event.name) {
-                    "dc:title", "dc:creator" -> if (!event.selfClosing) {
+                    "dc:title", "dc:creator", "dc:language" -> if (!event.selfClosing) {
                         capture = event.name
                         captured.setLength(0)
                     }
@@ -96,6 +99,7 @@ internal object EpubReader {
                     val value = captured.toString().replace(Regex("""\s+"""), " ").trim()
                     if (capture == "dc:title" && title == null && value.isNotEmpty()) title = value
                     if (capture == "dc:creator" && author == null && value.isNotEmpty()) author = value
+                    if (capture == "dc:language" && language == null && value.isNotEmpty()) language = value
                     capture = null
                 }
                 is MarkupEvent.Text -> if (capture != null) captured.append(event.text)
@@ -103,9 +107,9 @@ internal object EpubReader {
         }
         val spine = spineIds.mapNotNull { items[it] }
             .filter { "html" in it.mediaType || it.path.endsWith("htm") || it.path.endsWith("html") }
-        if (spine.isEmpty()) throw UnsupportedBookException("Este EPUB não tem texto para ler.")
+        if (spine.isEmpty()) throw UnsupportedBookException(R.string.err_epub_no_text)
         val ncx = tocId?.let { items[it] } ?: items.values.firstOrNull { it.mediaType == "application/x-dtbncx+xml" }
-        return Package(title, author, items, spine, ncx, coverId)
+        return Package(title, author, language, items, spine, ncx, coverId)
     }
 
     // Font obfuscation also lists files in encryption.xml; only encrypted text means the book is locked.
@@ -118,7 +122,7 @@ internal object EpubReader {
                 if (uri.endsWith(".xhtml") || uri.endsWith(".html") || uri.endsWith(".htm")) locked = true
             }
         }
-        if (locked) throw UnsupportedBookException("Este livro tem DRM (proteção contra cópia) e não pode ser aberto.")
+        if (locked) throw UnsupportedBookException(R.string.err_epub_drm)
     }
 
     private fun readNav(zip: ZipArchive, nav: Item, resolve: (String) -> Int?): List<TocEntry> {

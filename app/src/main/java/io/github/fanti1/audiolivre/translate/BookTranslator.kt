@@ -11,9 +11,10 @@ import org.json.JSONObject
 import java.io.File
 import java.util.Locale
 
-const val TRANSLATED_SUFFIX = " (pt-BR)"
+// What a translated book's title ends with: "Dom Casmurro (en)", and "(pt-BR)" for Portuguese as before.
+fun translatedSuffix(target: String): String = if (target == PORTUGUESE) " (pt-BR)" else " ($target)"
 
-// Translates a whole book, paragraph by paragraph, and builds it again from the Portuguese text, so sentence
+// Translates a whole book, paragraph by paragraph, and builds it again from the translated text, so sentence
 // splitting, dialogue and character voices, chapters and pronunciation all work on what is read aloud.
 // Paragraph i of the result is paragraph i of the original, and chapters start where they started.
 object BookTranslator {
@@ -28,12 +29,15 @@ object BookTranslator {
         book: BookDocument,
         translator: MachineTranslator,
         routeId: String,
+        target: String = PORTUGUESE,
         journal: TranslationJournal? = null,
         chunkChars: Int = CHUNK_CHARS,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     ): BookDocument {
         // Everything to translate in one list: the paragraphs, then each chapter's title, then the book's.
-        val originalTitle = book.title.removeSuffix(TRANSLATED_SUFFIX)
+        val suffix = translatedSuffix(target)
+        val locale = localeOf(target)
+        val originalTitle = book.title.removeSuffix(suffix)
         val items = book.paragraphs.map { it.text } + book.chapters.map { it.title } + originalTitle
         val fingerprint = sha256Hex(routeId + "\n" + items.joinToString("\n"))
         val translated = journal?.load(fingerprint) ?: HashMap()
@@ -65,7 +69,7 @@ object BookTranslator {
                 val count = sentences[n].size
                 val text = output.subList(next, next + count).joinToString(" ") { it.trim() }
                 next += count
-                chunk[n] to restoreCase(items[chunk[n]], text)
+                chunk[n] to restoreCase(items[chunk[n]], text, locale)
             }
             translated.putAll(results)
             journal?.append(results)
@@ -79,7 +83,7 @@ object BookTranslator {
         val paragraphs = book.paragraphs.size
         val blocks = book.paragraphs.mapIndexed { i, p -> TextBlock(text(i), p.isHeading) }
         val toc = book.chapters.mapIndexed { c, chapter -> TocEntry(text(paragraphs + c), chapter.firstParagraph) }
-        return BookBuilder.fromBlocks(blocks, toc, text(items.lastIndex) + TRANSLATED_SUFFIX)
+        return BookBuilder.fromBlocks(blocks, toc, text(items.lastIndex) + suffix).copy(language = target)
     }
 
     private val PT_BR = Locale("pt", "BR")
@@ -113,9 +117,9 @@ object BookTranslator {
     // piece by piece from the source's subwords; such a word is put back in capitals whole.
     private val HALF_CAPS = Regex("""(?<![\p{L}])(\p{Lu}{3,})(\p{Ll}{1,3})(?![\p{L}])""")
 
-    internal fun restoreCase(original: String, translated: String): String =
-        if (isAllCaps(original)) translated.uppercase(PT_BR)
-        else HALF_CAPS.replace(translated) { it.value.uppercase(PT_BR) }
+    internal fun restoreCase(original: String, translated: String, locale: Locale = PT_BR): String =
+        if (isAllCaps(original)) translated.uppercase(locale)
+        else HALF_CAPS.replace(translated) { it.value.uppercase(locale) }
 }
 
 // Translating a novel takes minutes, and the app may be closed halfway. Every finished chunk is written here,

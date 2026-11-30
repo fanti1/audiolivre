@@ -13,7 +13,7 @@ PDF, EPUB, Kindle, Word e mais. Grátis e de código aberto.
 [![Licença GPL-3.0](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-F0B45A?labelColor=121110)](LICENSE)
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white&labelColor=121110)
 ![Funciona offline](https://img.shields.io/badge/funciona-offline-F0B45A?labelColor=121110)
-![Português do Brasil](https://img.shields.io/badge/idioma-pt--BR-009C3B?labelColor=121110)
+![27 idiomas](https://img.shields.io/badge/idiomas-27-009C3B?labelColor=121110)
 
 <a href="https://github.com/fanti1/audiolivre/releases/latest">
   <img src="https://img.shields.io/badge/Baixar%20o%20APK-F0B45A?style=for-the-badge&logo=android&logoColor=121110" alt="Baixar o APK" height="44" />
@@ -68,7 +68,7 @@ PDF, EPUB, Kindle, Word e mais. Grátis e de código aberto.
 | 📵 **Tudo no celular** | A voz é gerada no próprio aparelho e a do narrador já vem com o app. Funciona sem internet desde o primeiro livro, até no modo avião. |
 | 🎭 **Narração de verdade** | Pausas de narrador entre frases, parágrafos e capítulos, e vozes diferentes para personagens homens e mulheres. |
 | 🗣️ **Lê como se fala** | "R$ 1.500,00" vira "mil e quinhentos reais", "Dom Pedro II" vira "Dom Pedro segundo". Nada de voz robótica soletrando símbolos. |
-| 🌎 **Qualquer idioma vira português** | Abriu um livro em inglês, espanhol ou alemão? O app traduz para o português do Brasil, no celular. |
+| 🌎 **Ouça no seu idioma** | Abriu um livro em inglês, russo ou alemão? O app traduz para o seu idioma, no celular, ou lê no original com uma voz daquele idioma. São 27 idiomas de voz. |
 | ♿ **Feito para todo mundo** | Funciona com o TalkBack, tem alto contraste, fontes para baixa visão e para dislexia, e controles grandes. |
 | 🔒 **Seus livros são seus** | Sem conta, sem anúncios e sem coleta de dados. Nenhum livro sai do celular. |
 | 💛 **Grátis para sempre** | Software livre: o código está todo aqui, aberto para qualquer pessoa conferir. |
@@ -109,22 +109,29 @@ Você só escolhe o livro e aperta ▶️. A voz do narrador já vem com o app. 
 
 Não precisa se preocupar com o nome do arquivo: o app reconhece o formato pelo conteúdo. Livros do **Project Gutenberg** abrem sem o aviso em inglês que vem no começo e no fim.
 
-### 🌎 Traduz livros de outros idiomas
+### 🌎 Ouça no seu idioma
 
-Abriu um livro em inglês, espanhol, francês, alemão, italiano ou em outro dos mais de 50 idiomas disponíveis? O app reconhece o idioma e oferece traduzir para o **português do Brasil**:
+O app lê no idioma que você escolher na tela **Voz** (de início, o do celular). Abriu um livro em outro idioma? Ele reconhece qual é e pergunta:
+
+- **traduzir para o seu idioma**, ou
+- **ouvir no original**, com uma voz daquele idioma.
+
+Há vozes para 27 idiomas: português, inglês, espanhol, francês, alemão, italiano, holandês, catalão, polonês, tcheco, eslovaco, esloveno, húngaro, romeno, russo, sueco, norueguês, dinamarquês, finlandês, islandês, letão, turco, persa, híndi, urdu, indonésio e vietnamita. Cada voz foi aprovada num teste automático de pronúncia ([docs/IDIOMAS.md](docs/IDIOMAS.md)). A interface do app está em português, inglês e espanhol.
+
+Sobre a tradução:
 
 - a tradução usa os mesmos modelos do tradutor do **Firefox** e acontece **no celular, sem enviar o texto para ninguém**;
-- na primeira vez, o app baixa o tradutor daquele idioma (cerca de 36 MB);
+- na primeira vez, o app baixa o tradutor daquele par de idiomas (cerca de 36 MB; quando nenhum dos dois é o inglês, a tradução passa pelo inglês e são dois);
 - a tradução acontece **em segundo plano**: dá para sair do app ou desligar a tela. Uma notificação mostra o progresso e avisa quando o livro fica pronto. Se o celular desligar no meio, ela continua de onde parou;
-- o livro traduzido entra na biblioteca com **(pt-BR)** no nome, e o arquivo original continua intacto no celular.
+- o livro traduzido entra na biblioteca com o idioma no nome, como **(pt-BR)** ou **(en)**, e o arquivo original continua intacto no celular.
 
 A tradução é automática e pode errar, principalmente em nomes próprios, poesia e trocadilhos.
 
 ### 🎧 Narração que soa como narração
 
-- **Vozes neurais em português do Brasil**, geradas no próprio celular.
+- **Vozes neurais**, geradas no próprio celular: seis em português do Brasil e mais 52 em outros 26 idiomas.
 - **Pausas de narrador:** a pausa entre frases é diferente da pausa entre parágrafos, cenas e capítulos. Reticências deixam a frase "no ar" por mais tempo.
-- **Vozes para os personagens:** o app reconhece as falas (travessão e aspas) e, quando o texto mostra se quem fala é homem ou mulher, troca a voz. O narrador continua com a voz dele.
+- **Vozes para os personagens** (em português): o app reconhece as falas (travessão e aspas) e, quando o texto mostra se quem fala é homem ou mulher, troca a voz. O narrador continua com a voz dele.
 - **Velocidade de 0,7× a 2,0×**, com atalhos no próprio player.
 
 ### 🗣️ Lê o que está escrito do jeito que se fala
@@ -189,7 +196,7 @@ PDFs são feitos para imprimir, não para ler em voz alta. O app arruma isso ant
 
 ## 🎤 Vozes
 
-Todas em português do Brasil. Você ouve uma amostra de cada uma e escolhe quem narra e quem faz as vozes dos personagens.
+Em português do Brasil, você ouve uma amostra de cada uma e escolhe quem narra e quem faz as vozes dos personagens:
 
 | Voz | Estilo | Tamanho |
 |---|---|---|
@@ -201,6 +208,8 @@ Todas em português do Brasil. Você ouve uma amostra de cada uma e escolhe quem
 | **Edresson** | Masculina, gravação mais simples | ~63 MB |
 
 O **Faber** já vem instalado, então o primeiro livro começa a tocar na hora, sem download. As outras vozes você baixa quando quiser, na tela **Voz**. Até lá, os personagens falam com a voz do narrador.
+
+Para os outros idiomas há de uma a três vozes cada (cerca de 67 MB), escolhidas pela pronúncia medida. A do idioma é baixada uma vez, quando você abre o primeiro livro nele, e depois funciona sem internet.
 
 ---
 

@@ -65,6 +65,9 @@ data class BookDocument(
     val chapters: List<Chapter>,
     val paragraphs: List<Paragraph>,
     val sentences: List<BookSentence>,
+    // The language the text is in, and so the one it is read aloud in (a code from canonicalLanguage). Books
+    // saved before the app spoke other languages were all Portuguese: the others were translated into it.
+    val language: String = "pt",
 ) {
     // Global offset of each paragraph's first char; paragraphs are joined with one separator char.
     val paragraphStarts: IntArray by lazy {

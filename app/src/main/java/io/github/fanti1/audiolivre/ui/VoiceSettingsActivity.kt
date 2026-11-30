@@ -13,7 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -46,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role as SemanticsRole
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
@@ -56,6 +61,8 @@ import io.github.fanti1.audiolivre.R
 import io.github.fanti1.audiolivre.data.BatteryOptimization
 import io.github.fanti1.audiolivre.data.VoiceSettings
 import io.github.fanti1.audiolivre.data.VoiceSettingsStore
+import io.github.fanti1.audiolivre.data.readerMessage
+import io.github.fanti1.audiolivre.translate.PORTUGUESE
 import io.github.fanti1.audiolivre.tts.InstallProgress
 import io.github.fanti1.audiolivre.tts.ModelDownloader
 import io.github.fanti1.audiolivre.tts.VoiceGender
@@ -105,13 +112,15 @@ class VoiceSettingsActivity : ComponentActivity() {
             val scope = rememberCoroutineScope()
             val states = remember {
                 mutableStateMapOf<String, VoiceState>().apply {
-                    VoiceModels.ALL.forEach { voice ->
+                    VoiceModels.EVERY.forEach { voice ->
                         put(voice.id, if (downloader.isDownloaded(voice)) VoiceState.Ready(downloader.sizeOnDiskMb(voice)) else VoiceState.Missing)
                     }
                 }
             }
             val jobs = remember { mutableStateMapOf<String, Job>() }
             var role by remember { mutableStateOf(Role.NARRATOR) }
+            // The language whose voices are listed; null shows the language books are heard in.
+            var voiceLanguage by remember { mutableStateOf<String?>(null) }
             var confirmDelete by remember { mutableStateOf<VoiceModel?>(null) }
             val installedTranslators = remember { mutableStateMapOf<String, Long>().apply { putAll(translators.installed()) } }
 
@@ -127,13 +136,14 @@ class VoiceSettingsActivity : ComponentActivity() {
                     } catch (e: CancellationException) {
                         VoiceState.Missing
                     } catch (e: Exception) {
-                        VoiceState.Failed(e.message ?: "Erro desconhecido")
+                        VoiceState.Failed(e.readerMessage(this@VoiceSettingsActivity) ?: getString(R.string.error_unknown))
                     }
                 }
             }
 
             fun choose(voice: VoiceModel) {
                 scope.launch {
+                    if (voice.language != PORTUGUESE) return@launch store.setNarratorFor(voice.language, voice.id)
                     when (role) {
                         Role.NARRATOR -> store.setNarratorVoice(voice.id)
                         Role.MALE -> store.setMaleCharacterVoice(voice.id)
@@ -147,10 +157,10 @@ class VoiceSettingsActivity : ComponentActivity() {
                 Scaffold(
                     topBar = {
                         TopAppBar(
-                            title = { Text("Voz") },
+                            title = { Text(stringResource(R.string.voice_title)) },
                             navigationIcon = {
                                 IconButton(onClick = { finish() }) {
-                                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Voltar")
+                                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
                                 }
                             },
                         )
@@ -159,6 +169,12 @@ class VoiceSettingsActivity : ComponentActivity() {
                     val current = settings ?: return@Scaffold
                     VoiceScreen(
                         settings = current,
+                        language = voiceLanguage ?: current.listenLanguage(),
+                        onLanguage = { voiceLanguage = it },
+                        onListenLanguage = {
+                            voiceLanguage = null
+                            scope.launch { store.setListenLanguage(it) }
+                        },
                         role = role,
                         states = states,
                         modifier = Modifier.padding(padding),
@@ -183,16 +199,16 @@ class VoiceSettingsActivity : ComponentActivity() {
             confirmDelete?.let { voice ->
                 AlertDialog(
                     onDismissRequest = { confirmDelete = null },
-                    title = { Text("Apagar a voz ${voice.displayName}?") },
-                    text = { Text("Libera ${voice.approxSizeMb} MB. Dá para baixar de novo quando quiser.") },
+                    title = { Text(stringResource(R.string.delete_voice_title, voice.displayName)) },
+                    text = { Text(stringResource(R.string.delete_voice_body, voice.approxSizeMb)) },
                     confirmButton = {
                         TextButton(onClick = {
                             confirmDelete = null
                             downloader.deleteVoice(voice)
                             states[voice.id] = VoiceState.Missing
-                        }) { Text("Apagar") }
+                        }) { Text(stringResource(R.string.delete)) }
                     },
-                    dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Cancelar") } },
+                    dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.cancel)) } },
                 )
             }
         }
@@ -202,6 +218,9 @@ class VoiceSettingsActivity : ComponentActivity() {
 @Composable
 private fun VoiceScreen(
     settings: VoiceSettings,
+    language: String,
+    onLanguage: (String) -> Unit,
+    onListenLanguage: (String?) -> Unit,
     role: Role,
     states: Map<String, VoiceState>,
     modifier: Modifier = Modifier,
@@ -248,15 +267,46 @@ private fun VoiceScreen(
 
     DisposableEffect(Unit) { onDispose { player?.release() } }
 
-    val selected = when (role) {
-        Role.NARRATOR -> settings.narratorVoice
-        Role.MALE -> settings.maleCharacterVoice
-        Role.FEMALE -> settings.femaleCharacterVoice
+    val portuguese = language == PORTUGUESE
+    val selected = when {
+        !portuguese -> settings.narratorFor(language)
+        role == Role.NARRATOR -> settings.narratorVoice
+        role == Role.MALE -> settings.maleCharacterVoice
+        else -> settings.femaleCharacterVoice
     }
-    val voices = if (role == Role.FEMALE) {
-        VoiceModels.ALL.sortedBy { it.gender != VoiceGender.FEMALE }
-    } else {
-        VoiceModels.ALL
+    val voices = when {
+        !portuguese -> VoiceModels.forLanguage(language)
+        role == Role.FEMALE -> VoiceModels.ALL.sortedBy { it.gender != VoiceGender.FEMALE }
+        else -> VoiceModels.ALL
+    }
+    var pickingListen by remember { mutableStateOf(false) }
+    var pickingVoices by remember { mutableStateOf(false) }
+    val languages = remember { VoiceModels.languages.sortedBy { languageName(it) } }
+    if (pickingListen) {
+        val phone = Locale.getDefault()
+        LanguageDialog(
+            title = stringResource(R.string.listen_in),
+            options = listOf(null to stringResource(R.string.phone_language, phone.getDisplayLanguage(phone))) +
+                languages.map { it to capitalized(languageName(it)) },
+            selected = settings.listenLanguage,
+            onPick = {
+                pickingListen = false
+                onListenLanguage(it)
+            },
+            onDismiss = { pickingListen = false },
+        )
+    }
+    if (pickingVoices) {
+        LanguageDialog(
+            title = stringResource(R.string.other_language_voices),
+            options = languages.map { it to capitalized(languageName(it)) },
+            selected = language,
+            onPick = {
+                pickingVoices = false
+                it?.let(onLanguage)
+            },
+            onDismiss = { pickingVoices = false },
+        )
     }
 
     Column(
@@ -266,16 +316,29 @@ private fun VoiceScreen(
             .padding(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            "Todas as vozes são brasileiras e leem no aparelho, sem internet. O Faber já vem com o app; as outras " +
-                "ocupam cerca de 63 MB cada e só são baixadas quando você escolhe.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
+        SectionTitle(stringResource(R.string.listen_in))
+        ChoiceCard(
+            title = capitalized(languageName(settings.listenLanguage())),
+            body = stringResource(R.string.listen_in_body),
+            onChange = { pickingListen = true },
         )
 
-        SectionTitle("Escolher voz para")
-        RoleTabs(role = role, settings = settings, onRole = onRole)
+        SectionTitle(stringResource(R.string.voices_of, languageName(language)))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (portuguese) stringResource(R.string.voices_intro_pt)
+                else stringResource(R.string.voices_intro_other, languageName(language)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { pickingVoices = true }) { Text(stringResource(R.string.change)) }
+        }
+
+        if (portuguese) {
+            SectionTitle(stringResource(R.string.choose_voice_for))
+            RoleTabs(role = role, settings = settings, onRole = onRole)
+        }
 
         voices.forEach { voice ->
             VoiceCard(
@@ -291,32 +354,33 @@ private fun VoiceScreen(
             )
         }
 
-        SectionTitle("Vozes de personagens")
-        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Personagens com voz própria", style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        "Falas com travessão ganham a voz de homem ou de mulher escolhida acima. Sem elas, o " +
-                            "narrador lê tudo.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+        if (portuguese) {
+            SectionTitle(stringResource(R.string.character_voices))
+            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.own_voice_characters), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(R.string.own_voice_characters_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(checked = settings.characterVoices, onCheckedChange = onCharacterVoices)
                 }
-                Spacer(Modifier.width(12.dp))
-                Switch(checked = settings.characterVoices, onCheckedChange = onCharacterVoices)
             }
         }
 
-        SectionTitle("Velocidade")
+        SectionTitle(stringResource(R.string.speed))
         SpeedControl(settings.speed, onSpeed)
 
-        SectionTitle("Ler com a tela desligada")
+        SectionTitle(stringResource(R.string.read_screen_off))
         BatteryCard(batteryUnrestricted, onBattery)
 
         // Downloaded when a book in another language was translated; listed so the space can be taken back.
         if (translators.isNotEmpty()) {
-            SectionTitle("Tradutores baixados")
+            SectionTitle(stringResource(R.string.downloaded_translators))
             translators.toSortedMap().forEach { (id, bytes) -> TranslatorCard(id, bytes, onDelete = { onDeleteTranslator(id) }) }
         }
     }
@@ -335,9 +399,9 @@ private fun SectionTitle(text: String) {
 @Composable
 private fun RoleTabs(role: Role, settings: VoiceSettings, onRole: (Role) -> Unit) {
     val options = listOf(
-        Role.NARRATOR to "Narrador",
-        Role.MALE to "Personagem homem",
-        Role.FEMALE to "Personagem mulher",
+        Role.NARRATOR to stringResource(R.string.role_narrator),
+        Role.MALE to stringResource(R.string.role_male),
+        Role.FEMALE to stringResource(R.string.role_female),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         options.forEach { (option, label) ->
@@ -393,7 +457,7 @@ private fun VoiceCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(voice.displayName, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        voice.description + stateSuffix(state, voice),
+                        voiceDescription(voice) + " · " + stateLabel(state, voice),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (state is VoiceState.Failed) {
                             MaterialTheme.colorScheme.error
@@ -405,7 +469,7 @@ private fun VoiceCard(
                 IconButton(onClick = onSample) {
                     Icon(
                         painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
-                        contentDescription = if (playing) "Parar amostra" else "Ouvir ${voice.displayName}",
+                        contentDescription = if (playing) stringResource(R.string.stop_sample) else stringResource(R.string.listen_to, voice.displayName),
                     )
                 }
             }
@@ -419,10 +483,10 @@ private fun VoiceCard(
                         } else {
                             LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.weight(1f))
                             Spacer(Modifier.width(10.dp))
-                            Text("$percent%", style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.percent, percent), style = MaterialTheme.typography.bodySmall)
                         }
                         Spacer(Modifier.width(10.dp))
-                        TextButton(onClick = onCancel) { Text("Cancelar") }
+                        TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
                     }
                 }
 
@@ -431,13 +495,13 @@ private fun VoiceCard(
                     FilledTonalButton(onClick = onDownload) {
                         Icon(painterResource(R.drawable.ic_download), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Baixar ${voice.approxSizeMb} MB")
+                        Text(stringResource(R.string.download_mb, voice.approxSizeMb))
                     }
                 }
 
                 is VoiceState.Ready -> if (!selected && !voice.bundled) {
                     Spacer(Modifier.height(4.dp))
-                    TextButton(onClick = onDelete) { Text("Apagar do aparelho") }
+                    TextButton(onClick = onDelete) { Text(stringResource(R.string.delete_from_phone)) }
                 }
             }
         }
@@ -457,21 +521,20 @@ private fun BatteryCard(unrestricted: Boolean, onBattery: () -> Unit) {
                         modifier = Modifier.size(22.dp),
                     )
                     Spacer(Modifier.width(10.dp))
-                    Text("Liberado", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.battery_allowed), style = MaterialTheme.typography.titleSmall)
                 }
                 Text(
-                    "O Android não vai interromper a leitura para economizar bateria.",
+                    stringResource(R.string.battery_allowed_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
                 Text(
-                    "Para economizar bateria, o Android pode parar a leitura pouco depois de a tela apagar. " +
-                        "Libere o Audiolivre para ele continuar lendo até você pausar.",
+                    stringResource(R.string.battery_restricted_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                FilledTonalButton(onClick = onBattery) { Text("Permitir leitura em segundo plano") }
+                FilledTonalButton(onClick = onBattery) { Text(stringResource(R.string.battery_allow)) }
             }
         }
     }
@@ -479,7 +542,9 @@ private fun BatteryCard(unrestricted: Boolean, onBattery: () -> Unit) {
 
 @Composable
 private fun TranslatorCard(id: String, bytes: Long, onDelete: () -> Unit) {
-    val (from, to) = id.split('-', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+    // "zh-Hant-en": the first code may hold a dash of its own.
+    val to = id.substringAfterLast('-')
+    val from = id.removeSuffix("-$to")
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
@@ -488,29 +553,96 @@ private fun TranslatorCard(id: String, bytes: Long, onDelete: () -> Unit) {
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    "${bytes / 1_000_000} MB · baixa de novo quando um livro precisar",
+                    stringResource(R.string.translator_size, (bytes / 1_000_000).toInt()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            TextButton(onClick = onDelete) { Text("Apagar") }
+            TextButton(onClick = onDelete) { Text(stringResource(R.string.delete)) }
         }
     }
 }
 
-private fun stateSuffix(state: VoiceState, voice: VoiceModel): String = when (state) {
-    is VoiceState.Ready -> if (voice.bundled) " · vem com o app" else " · baixada"
-    is VoiceState.Missing -> " · ${voice.approxSizeMb} MB para baixar"
-    is VoiceState.Downloading -> " · baixando"
-    is VoiceState.Failed -> " · ${state.message}"
+@Composable
+private fun stateLabel(state: VoiceState, voice: VoiceModel): String = when (state) {
+    is VoiceState.Ready -> stringResource(if (voice.bundled) R.string.voice_bundled else R.string.voice_downloaded)
+    is VoiceState.Missing -> stringResource(R.string.voice_to_download, voice.approxSizeMb)
+    is VoiceState.Downloading -> stringResource(R.string.voice_downloading)
+    is VoiceState.Failed -> state.message
 }
+
+// The Brazilian voices were each described by ear; the others by gender and the region the speaker is from
+// ("Feminina · Reino Unido").
+@Composable
+private fun voiceDescription(voice: VoiceModel): String {
+    val described = when (voice.id) {
+        VoiceModels.FABER.id -> R.string.voice_desc_faber
+        VoiceModels.CADU.id -> R.string.voice_desc_cadu
+        VoiceModels.JEFF.id -> R.string.voice_desc_jeff
+        VoiceModels.MIRO.id -> R.string.voice_desc_miro
+        VoiceModels.EDRESSON.id -> R.string.voice_desc_edresson
+        VoiceModels.DII.id -> R.string.voice_desc_dii
+        else -> null
+    }
+    if (described != null) return stringResource(described)
+    val gender = stringResource(if (voice.gender == VoiceGender.FEMALE) R.string.voice_female else R.string.voice_male)
+    val region = voice.region?.let { Locale("", it).getDisplayCountry(Locale.getDefault()) }
+    return if (region.isNullOrBlank()) gender else "$gender · $region"
+}
+
+@Composable
+private fun ChoiceCard(title: String, body: String, onChange: () -> Unit) {
+    Surface(onClick = onChange, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(onClick = onChange) { Text(stringResource(R.string.change)) }
+        }
+    }
+}
+
+// A long list of languages, one to pick. A null code is the "follow the phone" choice.
+@Composable
+private fun LanguageDialog(
+    title: String,
+    options: List<Pair<String?, String>>,
+    selected: String?,
+    onPick: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            LazyColumn(modifier = Modifier.selectableGroup()) {
+                items(options) { (code, label) ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = code == selected, onClick = { onPick(code) }, role = SemanticsRole.RadioButton),
+                    ) {
+                        RadioButton(selected = code == selected, onClick = null, modifier = Modifier.padding(12.dp))
+                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private fun capitalized(text: String) = text.replaceFirstChar { it.titlecase(Locale.getDefault()) }
 
 @Composable
 private fun SpeedControl(speed: Float, onSpeed: (Float) -> Unit) {
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(speed) }
     val shown = if (dragging) dragValue else speed
-    val label = "%.2f×".format(Locale("pt", "BR"), shown).replace(",00×", ",0×")
+    val label = "%.2f×".format(Locale.getDefault(), shown).replace("00×", "0×")
 
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -518,7 +650,7 @@ private fun SpeedControl(speed: Float, onSpeed: (Float) -> Unit) {
                 Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 if ((shown * 100).roundToInt() == 100) {
                     Text(
-                        "ritmo de audiolivro",
+                        stringResource(R.string.audiobook_pace),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -538,13 +670,13 @@ private fun SpeedControl(speed: Float, onSpeed: (Float) -> Unit) {
             )
             Row {
                 Text(
-                    "Mais devagar",
+                    stringResource(R.string.slower),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    "Mais rápido",
+                    stringResource(R.string.faster),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

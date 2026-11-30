@@ -143,7 +143,8 @@ class PlaybackService : LifecycleService() {
     // while it was being read. Loading it anew would stop the reading and go back to the last position on disk.
     fun holdsBook(uriString: String, book: BookDocument): Boolean {
         val held = currentBook ?: return false
-        return controller != null && bookUri == uriString && held.sentences.size == book.sentences.size &&
+        return controller != null && bookUri == uriString && held.language == book.language &&
+            held.sentences.size == book.sentences.size &&
             held.paragraphStarts.last() == book.paragraphStarts.last()
     }
 
@@ -287,7 +288,7 @@ class PlaybackService : LifecycleService() {
     }
 
     private fun ensureNotificationChannel() {
-        val channel = NotificationChannel(CHANNEL_ID, "Leitura em voz alta", NotificationManager.IMPORTANCE_LOW)
+        val channel = NotificationChannel(CHANNEL_ID, getString(R.string.channel_reading), NotificationManager.IMPORTANCE_LOW)
         (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(channel)
     }
 
@@ -315,24 +316,24 @@ class PlaybackService : LifecycleService() {
         )
 
         val playPauseAction = if (playback.isPlaying) {
-            NotificationCompat.Action.Builder(android.R.drawable.ic_media_pause, "Pausar", actionIntent(ACTION_PAUSE)).build()
+            NotificationCompat.Action.Builder(android.R.drawable.ic_media_pause, getString(R.string.pause), actionIntent(ACTION_PAUSE)).build()
         } else {
-            NotificationCompat.Action.Builder(android.R.drawable.ic_media_play, "Tocar", actionIntent(ACTION_PLAY)).build()
+            NotificationCompat.Action.Builder(android.R.drawable.ic_media_play, getString(R.string.play), actionIntent(ACTION_PLAY)).build()
         }
 
         val contentText = when {
-            playback.isFinished -> "Leitura concluída"
-            playback.isPlaying -> "Lendo…"
-            else -> "Pausado"
+            playback.isFinished -> getString(R.string.reading_finished)
+            playback.isPlaying -> getString(R.string.reading_now)
+            else -> getString(R.string.paused)
         }
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(bookTitle)
             .setContentText(contentText)
-            .addAction(NotificationCompat.Action.Builder(android.R.drawable.ic_media_previous, "Frase anterior", actionIntent(ACTION_PREVIOUS)).build())
+            .addAction(NotificationCompat.Action.Builder(android.R.drawable.ic_media_previous, getString(R.string.previous_sentence), actionIntent(ACTION_PREVIOUS)).build())
             .addAction(playPauseAction)
-            .addAction(NotificationCompat.Action.Builder(android.R.drawable.ic_media_next, "Próxima frase", actionIntent(ACTION_NEXT)).build())
+            .addAction(NotificationCompat.Action.Builder(android.R.drawable.ic_media_next, getString(R.string.next_sentence), actionIntent(ACTION_NEXT)).build())
             .setStyle(
                 MediaNotificationCompat.MediaStyle()
                     .setMediaSession(mediaSession.sessionToken)
@@ -369,7 +370,7 @@ class PlaybackService : LifecycleService() {
         val playing = _state.value.isPlaying
         if (level < ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && playing) return
         if (level < ComponentCallbacks2.TRIM_MEMORY_BACKGROUND && !playing) return
-        lifecycleScope.launch { engine.releaseVoices(keep = if (playing) setOf(voiceSettings.narratorVoice) else emptySet()) }
+        lifecycleScope.launch { engine.releaseVoices(keep = if (playing) setOf(voiceSettings.narratorFor(currentBook?.language ?: "pt")) else emptySet()) }
     }
 
     override fun onDestroy() {

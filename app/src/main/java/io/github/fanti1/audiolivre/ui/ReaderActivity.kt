@@ -38,14 +38,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.fanti1.audiolivre.R
 import io.github.fanti1.audiolivre.book.BookDocument
 import io.github.fanti1.audiolivre.data.BookCache
 import io.github.fanti1.audiolivre.data.CrashLog
 import io.github.fanti1.audiolivre.data.EventLog
 import io.github.fanti1.audiolivre.data.LibraryStore
 import io.github.fanti1.audiolivre.data.VoiceSettingsStore
+import io.github.fanti1.audiolivre.data.readerMessage
 import io.github.fanti1.audiolivre.data.ReaderPreferencesStore
 import io.github.fanti1.audiolivre.data.ResumePositionStore
 import io.github.fanti1.audiolivre.data.SavedPosition
@@ -74,7 +77,7 @@ private const val EXTRA_URI = "uri"
 private sealed interface ReaderState {
     data class Extracting(val page: Int, val pageCount: Int) : ReaderState
     data class Translation(val step: TranslationStep) : ReaderState
-    data class DownloadingVoice(val progress: InstallProgress?) : ReaderState
+    data class DownloadingVoice(val progress: InstallProgress?, val sizeMb: Int) : ReaderState
     data object PreparingVoice : ReaderState
     data class Ready(val book: BookDocument) : ReaderState
     data class Error(val message: String, val details: String? = null) : ReaderState
@@ -113,7 +116,7 @@ class ReaderActivity : ComponentActivity() {
 
         val uri = Uri.parse(requireNotNull(intent.getStringExtra(EXTRA_URI)))
         val uriString = uri.toString()
-        val title = bookTitle(resolveDisplayName(this, uri) ?: "Leitura")
+        val title = bookTitle(resolveDisplayName(this, uri) ?: getString(R.string.reading_default_title))
         val library = LibraryStore(applicationContext)
         val voiceSettings = VoiceSettingsStore(applicationContext)
         val downloader = ModelDownloader(applicationContext)
@@ -137,9 +140,10 @@ class ReaderActivity : ComponentActivity() {
             var attempt by remember { mutableIntStateOf(0) }
 
             // The voice model takes a second or two to load; it loads while the book is being read, imported or
-            // translated, not after.
+            // translated, not after. The book's language is known only later; the reader's own is the best guess.
             LaunchedEffect(Unit) {
-                val narrator = VoiceModels.byId(voiceSettings.settings.first().narratorVoice) ?: VoiceModels.DEFAULT_NARRATOR
+                val settings = voiceSettings.settings.first()
+                val narrator = VoiceModels.byId(settings.narratorFor(settings.listenLanguage())) ?: VoiceModels.DEFAULT_NARRATOR
                 if (downloader.isDownloaded(narrator)) {
                     runCatching { snapshotFlow { boundService }.filterNotNull().first().ensureEngine(narrator.id) }
                 }
@@ -156,10 +160,17 @@ class ReaderActivity : ComponentActivity() {
                             val extracted = BookImporter(applicationContext).extract(uri, title) { page, pageCount ->
                                 state = ReaderState.Extracting(page, pageCount)
                             }
-                            val choice = BookTranslationFlow(applicationContext)
-                                .chooseLanguage(extracted, sha256Hex(uriString)) { state = ReaderState.Translation(it) }
+                            val settings = voiceSettings.settings.first()
+                            val choice = BookTranslationFlow(applicationContext).chooseLanguage(
+                                book = extracted,
+                                bookKey = sha256Hex(uriString),
+                                target = settings.listenLanguage(),
+                                speakable = VoiceModels.languages,
+                                declared = extracted.language.ifEmpty { null },
+                            ) { state = ReaderState.Translation(it) }
                             when (choice) {
-                                LanguageChoice.Keep -> return@run extracted.also { bookCache.save(uri, it) }
+                                is LanguageChoice.Keep ->
+                                    return@run extracted.copy(language = choice.language).also { bookCache.save(uri, it) }
                                 LanguageChoice.Cancel -> {
                                     finish()
                                     return@LaunchedEffect
@@ -169,7 +180,7 @@ class ReaderActivity : ComponentActivity() {
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                         requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                                     }
-                                    TranslationJobs.start(applicationContext, uriString, title, choice.language, extracted)
+                                    TranslationJobs.start(applicationContext, uriString, title, choice.from, choice.to, extracted)
                                 }
                             }
                         }
@@ -189,19 +200,19 @@ class ReaderActivity : ComponentActivity() {
                                 finish()
                                 return@LaunchedEffect
                             }
-                            else -> bookCache.load(uri) ?: error("a tradução terminou, mas o livro traduzido não foi salvo")
+                            else -> bookCache.load(uri) ?: error("translation finished but the translated book was not saved")
                         }
                     }
                     if (book.sentences.isEmpty()) {
-                        ReaderState.Error("Não foi possível extrair texto deste arquivo. Se for um PDF escaneado (só imagens), ele não tem texto para ler.")
+                        ReaderState.Error(getString(R.string.no_text_in_file))
                     } else {
                         // Only the narrator's voice is needed to start reading; a character voice is downloaded
                         // from the voice screen and, until then, that character speaks with the narrator's voice.
-                        val narrator = VoiceModels.byId(voiceSettings.settings.first().narratorVoice)
+                        val narrator = VoiceModels.byId(voiceSettings.settings.first().narratorFor(book.language))
                             ?: VoiceModels.DEFAULT_NARRATOR
                         if (!downloader.isDownloaded(narrator)) {
-                            state = ReaderState.DownloadingVoice(null)
-                            downloader.ensureDownloaded(narrator) { state = ReaderState.DownloadingVoice(it) }
+                            state = ReaderState.DownloadingVoice(null, narrator.approxSizeMb)
+                            downloader.ensureDownloaded(narrator) { state = ReaderState.DownloadingVoice(it, narrator.approxSizeMb) }
                             downloader.deleteLegacyVoices()
                         }
                         state = ReaderState.PreparingVoice
@@ -242,7 +253,7 @@ class ReaderActivity : ComponentActivity() {
             EbookTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     when (val s = state) {
-                        is ReaderState.Extracting -> LoadingScreen("Preparando livro…", s.page, s.pageCount)
+                        is ReaderState.Extracting -> LoadingScreen(stringResource(R.string.preparing_book), s.page, s.pageCount)
                         is ReaderState.Translation -> TranslationScreen(
                             step = s.step,
                             title = title,
@@ -252,12 +263,12 @@ class ReaderActivity : ComponentActivity() {
                             },
                             onLeave = { finish() },
                         )
-                        is ReaderState.DownloadingVoice -> VoiceDownloadScreen(s.progress, onCancel = { finish() })
-                        is ReaderState.PreparingVoice -> LoadingScreen("Carregando a voz…")
+                        is ReaderState.DownloadingVoice -> VoiceDownloadScreen(s.progress, s.sizeMb, onCancel = { finish() })
+                        is ReaderState.PreparingVoice -> LoadingScreen(stringResource(R.string.loading_voice))
                         is ReaderState.Ready -> {
                             val service = boundService
                             if (service == null) {
-                                LoadingScreen("Preparando voz…")
+                                LoadingScreen(stringResource(R.string.preparing_voice))
                             } else {
                                 KindleReaderScreen(
                                     book = s.book,
@@ -317,7 +328,7 @@ private fun LoadingScreen(message: String, page: Int = 0, pageCount: Int = 0) {
                     .fillMaxWidth(),
             )
             Text(
-                "${page * 100 / pageCount}%",
+                stringResource(R.string.percent, page * 100 / pageCount),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 10.dp).announcedPercent(page * 100 / pageCount),
@@ -330,7 +341,7 @@ private fun LoadingScreen(message: String, page: Int = 0, pageCount: Int = 0) {
 }
 
 @Composable
-private fun VoiceDownloadScreen(progress: InstallProgress?, onCancel: () -> Unit) {
+private fun VoiceDownloadScreen(progress: InstallProgress?, sizeMb: Int, onCancel: () -> Unit) {
     val installing = progress?.stage == InstallStage.INSTALLING
     val percent = progress?.percent
     Column(
@@ -342,15 +353,16 @@ private fun VoiceDownloadScreen(progress: InstallProgress?, onCancel: () -> Unit
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            if (installing) "Instalando a voz do narrador" else "Baixando a voz do narrador",
+            stringResource(if (installing) R.string.installing_voice else R.string.downloading_voice),
             style = MaterialTheme.typography.titleLarge,
         )
         Text(
             if (installing) {
-                "Descompactando o modelo no aparelho. Falta pouco."
+                stringResource(R.string.installing_voice_body)
             } else {
-                // Only a narrator chosen in place of the bundled one ever gets here.
-                "São cerca de 63 MB, só desta vez. Depois o app lê sem internet."
+                // Only a narrator other than the bundled one ever gets here: another Brazilian voice, or the voice
+                // of another language.
+                stringResource(R.string.downloading_voice_body, sizeMb)
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -371,22 +383,22 @@ private fun VoiceDownloadScreen(progress: InstallProgress?, onCancel: () -> Unit
                     .fillMaxWidth(),
             )
             Text(
-                "$percent%",
+                stringResource(R.string.percent, percent),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 10.dp).announcedPercent(percent),
             )
         }
         OutlinedButton(onClick = onCancel, modifier = Modifier.padding(top = 24.dp)) {
-            Text("Cancelar")
+            Text(stringResource(R.string.cancel))
         }
     }
 }
 
-private fun friendlyMessage(error: Throwable): String = when (error) {
-    is OutOfMemoryError -> "Este livro é grande demais para a memória do aparelho."
-    is StackOverflowError -> "Este arquivo tem uma estrutura que o app ainda não consegue processar."
-    else -> error.message ?: error.javaClass.simpleName
+private fun Context.friendlyMessage(error: Throwable): String = when (error) {
+    is OutOfMemoryError -> getString(R.string.error_out_of_memory)
+    is StackOverflowError -> getString(R.string.error_too_deep)
+    else -> error.readerMessage(this) ?: error.javaClass.simpleName
 }
 
 @Composable
@@ -394,8 +406,8 @@ private fun ReaderErrorScreen(message: String, details: String?, onRetry: () -> 
     var showDetails by remember { mutableStateOf(false) }
     if (showDetails && details != null) {
         ErrorReportDialog(
-            title = "Detalhes do erro",
-            intro = "Copie e cole numa issue em github.com/fanti1/audiolivre/issues.",
+            title = stringResource(R.string.error_details),
+            intro = stringResource(R.string.error_details_intro),
             report = details,
             onDismiss = { showDetails = false },
         )
@@ -408,7 +420,7 @@ private fun ReaderErrorScreen(message: String, details: String?, onRetry: () -> 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("Não deu pra abrir este livro", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.cannot_open_book), style = MaterialTheme.typography.titleLarge)
         Text(
             message,
             style = MaterialTheme.typography.bodyMedium,
@@ -417,14 +429,14 @@ private fun ReaderErrorScreen(message: String, details: String?, onRetry: () -> 
             modifier = Modifier.padding(top = 8.dp),
         )
         Button(onClick = onRetry, modifier = Modifier.padding(top = 24.dp)) {
-            Text("Tentar de novo")
+            Text(stringResource(R.string.try_again))
         }
         OutlinedButton(onClick = onBack, modifier = Modifier.padding(top = 8.dp)) {
-            Text("Voltar")
+            Text(stringResource(R.string.back))
         }
         if (details != null) {
             TextButton(onClick = { showDetails = true }, modifier = Modifier.padding(top = 8.dp)) {
-                Text("Ver detalhes do erro")
+                Text(stringResource(R.string.see_error_details))
             }
         }
     }

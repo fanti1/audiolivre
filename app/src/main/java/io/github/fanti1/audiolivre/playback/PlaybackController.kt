@@ -6,9 +6,9 @@ import io.github.fanti1.audiolivre.data.EventLog
 import io.github.fanti1.audiolivre.data.ResumePositionStore
 import io.github.fanti1.audiolivre.data.VoiceSettings
 import io.github.fanti1.audiolivre.tts.Prosody
-import io.github.fanti1.audiolivre.tts.PtBrNormalizer
-import io.github.fanti1.audiolivre.tts.SpeechChunker
 import io.github.fanti1.audiolivre.tts.PiperEngine
+import io.github.fanti1.audiolivre.tts.SpeechChunker
+import io.github.fanti1.audiolivre.tts.SpeechText
 import io.github.fanti1.audiolivre.tts.VoiceCast
 import io.github.fanti1.audiolivre.tts.VoiceRole
 import kotlinx.coroutines.CancellationException
@@ -85,7 +85,7 @@ class PlaybackController(
         val producedFrames = AtomicLong(0)
         val sampleRate = engine.sampleRate()
         EventLog.record(
-            "leitura: voz ${cast.narratorVoice}, velocidade ${cast.speed}, ritmo %.2f, à frente %d s, início %d s"
+            "leitura (${book.language}): voz ${cast.narratorFor(book.language)}, velocidade ${cast.speed}, ritmo %.2f, à frente %d s, início %d s"
                 .format(pace.ratio, pace.aheadMs / 1000, pace.startBufferMs / 1000),
         )
         val producer = launch { produce(startIndex, cast, chunks, player, producedFrames) }
@@ -153,10 +153,10 @@ class PlaybackController(
                 producedFrames.addAndGet(chunk.durationMs(sampleRate) * sampleRate / 1000)
             }
             for (i in startIndex until sentences.size) {
-                val voiceId = VoiceCast.voiceId(roles[i], cast)
+                val voiceId = VoiceCast.voiceId(roles[i], cast, book.language)
                 val speed = VoiceCast.modelSpeed(voiceId, cast) * Prosody.speedFactor(book, i)
                 val stretch = VoiceCast.stretch(voiceId, cast)
-                val pieces = SpeechChunker.split(PtBrNormalizer.normalize(sentences[i].ttsText))
+                val pieces = SpeechChunker.split(SpeechText.prepare(sentences[i].ttsText, book.language), language = book.language)
                 // A scene break has nothing to say; it is heard as the silence that follows it, and still
                 // reaches the reader so the highlight moves past it.
                 if (pieces.isEmpty()) {
@@ -173,7 +173,7 @@ class PlaybackController(
                     }
                     val startedAt = System.currentTimeMillis()
                     val samples = try {
-                        val spoken = engine.synthesize(piece, voiceId, cast.narratorVoice, speed)
+                        val spoken = engine.synthesize(piece, voiceId, cast.narratorFor(book.language), speed)
                         TimeStretch.speedUp(trimSilence(spoken, sampleRate), sampleRate, stretch)
                     } catch (e: CancellationException) {
                         throw e

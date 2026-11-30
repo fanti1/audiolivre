@@ -22,23 +22,26 @@ data class ModelPair(
 }
 
 // The translation models Firefox uses (Mozilla's "translations-models" collection), reduced to the newest
-// usable version of each direction. Almost every model goes to or from English, so any other language reaches
-// Portuguese through English: two models, one after the other.
+// usable version of each direction. Almost every model goes to or from English, so two other languages are
+// joined through English: two models, one after the other.
 class TranslationCatalog(val pairs: Map<String, ModelPair>) {
 
-    // The models that take a book from `from` to Portuguese, in the order they run; null when there is no way.
-    fun route(from: String): List<ModelPair>? {
-        if (from == TARGET_LANGUAGE) return emptyList()
-        pairs["$from-$TARGET_LANGUAGE"]?.let { return listOf(it) }
-        val toEnglish = pairs["$from-en"] ?: return null
-        val toPortuguese = pairs["en-$TARGET_LANGUAGE"] ?: return null
-        return listOf(toEnglish, toPortuguese)
+    // The models that take a book from `from` to `to`, in the order they run; null when there is no way.
+    fun route(from: String, to: String): List<ModelPair>? {
+        if (from == to) return emptyList()
+        pairs["$from-$to"]?.let { return listOf(it) }
+        val toEnglish = pairs["$from-$ENGLISH"] ?: return null
+        val fromEnglish = pairs["$ENGLISH-$to"] ?: return null
+        return listOf(toEnglish, fromEnglish)
     }
 
-    // Languages a book can be translated from, by name.
-    fun sourceLanguages(): List<String> =
-        pairs.values.map { it.from }.filter { it != TARGET_LANGUAGE && route(it) != null }.distinct()
+    // Languages a book can be translated from into `to`, by name.
+    fun sourceLanguages(to: String): List<String> =
+        pairs.values.map { it.from }.filter { it != to && route(it, to) != null }.distinct()
             .sortedBy { languageName(it) }
+
+    // Languages a book can be translated into, from at least one other language.
+    fun targetLanguages(): Set<String> = pairs.values.map { it.to }.toSet()
 
     companion object {
         // Model formats this app's engine reads: version 1 (tiny) and 2 (base). A later major version may
@@ -48,27 +51,28 @@ class TranslationCatalog(val pairs: Map<String, ModelPair>) {
 
         fun parse(json: String): TranslationCatalog {
             val records = JSONObject(json).getJSONArray("data")
-            // (pair, version) → fileType → file
-            val grouped = LinkedHashMap<Pair<String, String>, MutableMap<String, ModelFile>>()
+            // (from, to, version) → fileType → file
+            val grouped = LinkedHashMap<Triple<String, String, String>, MutableMap<String, ModelFile>>()
             for (i in 0 until records.length()) {
                 val record = records.getJSONObject(i)
                 if (!appliesHere(record.optString("filter_expression"))) continue
                 val version = record.optString("version")
                 if (!RELEASE_VERSION.matches(version) || major(version) > MAX_MAJOR_VERSION) continue
                 val attachment = record.optJSONObject("attachment") ?: continue
-                val pair = "${record.getString("fromLang")}-${record.getString("toLang")}"
+                val from = canonicalLanguage(record.getString("fromLang"))
+                val to = canonicalLanguage(record.getString("toLang"))
                 val file = ModelFile(
                     name = record.optString("name"),
                     location = attachment.getString("location"),
                     size = attachment.optLong("size"),
                     sha256 = attachment.optString("hash"),
                 )
-                grouped.getOrPut(pair to version) { HashMap() }[record.getString("fileType")] = file
+                grouped.getOrPut(Triple(from, to, version)) { HashMap() }[record.getString("fileType")] = file
             }
             val best = HashMap<String, ModelPair>()
             for ((key, files) in grouped) {
-                val (id, version) = key
-                val (from, to) = id.split('-', limit = 2).let { it[0] to it[1] }
+                val (from, to, version) = key
+                val id = "$from-$to"
                 val model = files["model"] ?: continue
                 val vocabulary = files["vocab"] ?: files["srcvocab"] ?: continue
                 val pair = ModelPair(from, to, version, model, files["lex"], vocabulary, files["trgvocab"])

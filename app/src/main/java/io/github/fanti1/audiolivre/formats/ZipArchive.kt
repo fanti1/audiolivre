@@ -1,5 +1,6 @@
 package io.github.fanti1.audiolivre.formats
 
+import io.github.fanti1.audiolivre.R
 import java.io.ByteArrayOutputStream
 import java.util.zip.Inflater
 
@@ -61,7 +62,7 @@ internal class ZipArchive(private val bytes: ByteArray) {
     }
 
     private fun readCentralDirectory(): Map<String, Entry> {
-        val end = findEndOfCentralDirectory() ?: throw UnsupportedBookException("O arquivo está corrompido ou incompleto.")
+        val end = findEndOfCentralDirectory() ?: throw UnsupportedBookException(R.string.err_zip_corrupt)
         val count = u16(end + 10)
         var p = u32(end + 16).toInt()
         val result = LinkedHashMap<String, Entry>()

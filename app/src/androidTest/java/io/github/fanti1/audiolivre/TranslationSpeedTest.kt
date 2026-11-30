@@ -38,7 +38,7 @@ class TranslationSpeedTest {
         )
         val language = LanguageDetector.detect(book.paragraphs.map { it.text }) ?: "en"
         val store = TranslationModelStore(context)
-        val route = store.catalog().route(language)!!
+        val route = store.catalog().route(language, "pt")!!
         store.install(route)
         val words = book.paragraphs.sumOf { it.text.split(' ').size }
         SlimtTranslator.open(store, route).use { translator ->

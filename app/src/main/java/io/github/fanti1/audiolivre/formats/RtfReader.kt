@@ -1,5 +1,6 @@
 package io.github.fanti1.audiolivre.formats
 
+import io.github.fanti1.audiolivre.R
 import java.io.ByteArrayOutputStream
 import java.nio.charset.Charset
 
@@ -26,7 +27,7 @@ internal object RtfReader {
     fun read(bytes: ByteArray): ImportedBook {
         // Read as Latin-1 so every byte maps to one char; real text bytes are decoded with the document's code page.
         val source = String(bytes, Charsets.ISO_8859_1)
-        if (!source.startsWith("{\\rtf")) throw UnsupportedBookException("Este arquivo RTF está corrompido.")
+        if (!source.startsWith("{\\rtf")) throw UnsupportedBookException(R.string.err_rtf_corrupt)
         var codePage: Charset = Charset.forName("windows-1252")
         val collector = BlockCollector()
         val title = StringBuilder()

@@ -1,5 +1,7 @@
 package io.github.fanti1.audiolivre.formats
 
+import io.github.fanti1.audiolivre.R
+
 // Word (.docx): word/document.xml holds paragraphs (<w:p>) made of runs whose text is in <w:t>. Headings are
 // paragraphs styled "Heading 1…" — "Título 1…" in a Portuguese Word, whose style ids drop the accent ("Ttulo1").
 internal object DocxReader {
@@ -9,7 +11,7 @@ internal object DocxReader {
     fun read(bytes: ByteArray): ImportedBook {
         val zip = ZipArchive(bytes)
         val document = zip.readText("word/document.xml")
-            ?: throw UnsupportedBookException("Este arquivo do Word está incompleto ou corrompido.")
+            ?: throw UnsupportedBookException(R.string.err_docx_corrupt)
         val collector = BlockCollector()
         var inText = false
         var heading = false
@@ -56,7 +58,7 @@ internal object OdtReader {
     fun read(bytes: ByteArray): ImportedBook {
         val zip = ZipArchive(bytes)
         val content = zip.readText("content.xml")
-            ?: throw UnsupportedBookException("Este arquivo do LibreOffice está incompleto ou corrompido.")
+            ?: throw UnsupportedBookException(R.string.err_odt_corrupt)
         val collector = BlockCollector()
         var skipping: String? = null
         var skipDepth = 0

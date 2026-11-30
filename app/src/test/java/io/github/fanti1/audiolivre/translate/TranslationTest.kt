@@ -89,11 +89,50 @@ class TranslationTest {
     @Test
     fun `other languages reach Portuguese through English`() {
         val catalog = TranslationCatalog.parse(registry())
-        assertEquals(listOf("en-pt"), catalog.route("en")?.map { it.id })
-        assertEquals(listOf("es-en", "en-pt"), catalog.route("es")?.map { it.id })
-        assertEquals(emptyList<ModelPair>(), catalog.route("pt"))
-        assertNull(catalog.route("ko"))
-        assertEquals(listOf("en", "es", "ja"), catalog.sourceLanguages().sorted())
+        assertEquals(listOf("en-pt"), catalog.route("en", "pt")?.map { it.id })
+        assertEquals(listOf("es-en", "en-pt"), catalog.route("es", "pt")?.map { it.id })
+        assertEquals(emptyList<ModelPair>(), catalog.route("pt", "pt"))
+        assertNull(catalog.route("ko", "pt"))
+        assertEquals(listOf("en", "es", "ja", "zh"), catalog.sourceLanguages("pt").sorted())
+    }
+
+    @Test
+    fun `any language reaches any other through English`() {
+        val catalog = TranslationCatalog.parse(registry())
+        assertEquals(listOf("pt-en"), catalog.route("pt", "en")?.map { it.id })
+        assertEquals(listOf("pt-en", "en-es"), catalog.route("pt", "es")?.map { it.id })
+        // Firefox calls it zh-Hans; the app, the detector and the voices call it zh.
+        assertEquals(listOf("zh-en", "en-es"), catalog.route("zh", "es")?.map { it.id })
+        assertNull(catalog.route("ko", "es"))
+        assertEquals(setOf("pt", "en", "es"), catalog.targetLanguages())
+    }
+
+    @Test
+    fun `retired and regional codes become the ones the catalog uses`() {
+        assertEquals("id", canonicalLanguage("in"))
+        assertEquals("nb", canonicalLanguage("no"))
+        assertEquals("pt", canonicalLanguage("pt-BR"))
+        assertEquals("pt", canonicalLanguage("pt_PT"))
+        assertEquals("zh", canonicalLanguage("zh-Hans"))
+        assertEquals("zh", canonicalLanguage("zh-CN"))
+        assertEquals("zh-Hant", canonicalLanguage("zh-TW"))
+        assertEquals("en", canonicalLanguage("EN-us"))
+    }
+
+    @Test
+    fun `a language the file declares settles what the text cannot`() {
+        assertEquals("lv", LanguageDetector.detect(listOf("Īss."), declared = "lv-LV"))
+        // The text wins when it is clear: files declare "en" by template more often than one would hope.
+        assertEquals("pt", LanguageDetector.detect(portuguese, declared = "en"))
+    }
+
+    @Test
+    fun `a translation into another language is titled and marked with it`() = runBlocking<Unit> {
+        val book = BookBuilder.fromBlocks(listOf(TextBlock("Era uma noite escura.")), emptyList(), "A Noite")
+        val result = BookTranslator.translate(book, FakeTranslator(), "pt-en", target = "en")
+        assertEquals("[pt] A Noite (en)", result.title)
+        assertEquals("en", result.language)
+        assertEquals("pt", BookTranslator.translate(book, FakeTranslator(), "en-pt").language)
     }
 
     @Test
@@ -163,18 +202,18 @@ class TranslationTest {
 
         val failing = FakeTranslator(failAfter = 2)
         // Small chunks, so the run breaks off partway: the production size would take this book in one go.
-        runCatching { BookTranslator.translate(book, failing, "en-pt@2.1", TranslationJournal(journalFile), chunkChars = 2_500) }
+        runCatching { BookTranslator.translate(book, failing, "en-pt@2.1", journal = TranslationJournal(journalFile), chunkChars = 2_500) }
         val firstRun = failing.seen.size
         assertTrue(firstRun in 1 until 60)
 
         val second = FakeTranslator()
-        val result = BookTranslator.translate(book, second, "en-pt@2.1", TranslationJournal(journalFile), chunkChars = 2_500)
+        val result = BookTranslator.translate(book, second, "en-pt@2.1", journal = TranslationJournal(journalFile), chunkChars = 2_500)
         assertTrue("already translated paragraphs are not sent again", second.seen.size <= 60 + 2 - firstRun)
         assertTrue(result.paragraphs.all { it.text.startsWith("[pt] ") })
 
         // Another route means another translation: the journal starts over.
         val other = FakeTranslator()
-        BookTranslator.translate(book, other, "es-en@2.0+en-pt@2.1", TranslationJournal(journalFile))
+        BookTranslator.translate(book, other, "es-en@2.0+en-pt@2.1", journal = TranslationJournal(journalFile))
         assertEquals(62, other.seen.size)
         dir.deleteRecursively()
     }
@@ -214,6 +253,12 @@ class TranslationTest {
             record("ja", "en", "model", "2.0", "model.jaen.desktop", "env.appinfo.OS != 'Android' || env.channel != 'release'"),
             record("ja", "en", "vocab", "2.0", "vocab.jaen.desktop", "env.appinfo.OS != 'Android' || env.channel != 'release'"),
             record("ko", "en", "vocab", "2.0", "vocab.koen"),
+            record("pt", "en", "model", "1.0", "model.pten"),
+            record("pt", "en", "vocab", "1.0", "vocab.pten"),
+            record("en", "es", "model", "1.0", "model.enes"),
+            record("en", "es", "vocab", "1.0", "vocab.enes"),
+            record("zh-Hans", "en", "model", "1.0", "model.zhen"),
+            record("zh-Hans", "en", "srcvocab", "1.0", "srcvocab.zhen"),
         )
         return """{"data":[${records.joinToString(",")}]}"""
     }

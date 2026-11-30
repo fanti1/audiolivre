@@ -1,5 +1,6 @@
 package io.github.fanti1.audiolivre.formats
 
+import io.github.fanti1.audiolivre.R
 import java.io.ByteArrayOutputStream
 import java.nio.charset.Charset
 
@@ -37,9 +38,9 @@ internal object MobiReader {
     fun read(bytes: ByteArray, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): ImportedBook {
         val header = readHeader(bytes)
         when {
-            header.encryption != 0 -> throw UnsupportedBookException("Este livro tem DRM (proteção da Amazon) e não pode ser aberto.")
-            header.compression == HUFF_CDIC -> throw UnsupportedBookException("Este arquivo do Kindle usa uma compressão que o app ainda não lê. Converta para EPUB (o Calibre faz isso de graça).")
-            header.compression != NO_COMPRESSION && header.compression != PALMDOC -> throw UnsupportedBookException("Este arquivo do Kindle está corrompido.")
+            header.encryption != 0 -> throw UnsupportedBookException(R.string.err_mobi_drm)
+            header.compression == HUFF_CDIC -> throw UnsupportedBookException(R.string.err_mobi_compression)
+            header.compression != NO_COMPRESSION && header.compression != PALMDOC -> throw UnsupportedBookException(R.string.err_mobi_corrupt)
         }
         val text = ByteArrayOutputStream(header.textLength.coerceIn(0, 64 * 1024 * 1024))
         for (r in 1..header.textRecordCount) {
@@ -66,10 +67,10 @@ internal object MobiReader {
     }.getOrNull()
 
     private fun readHeader(bytes: ByteArray): Header {
-        if (!isMobi(bytes)) throw UnsupportedBookException("Este arquivo do Kindle está corrompido.")
+        if (!isMobi(bytes)) throw UnsupportedBookException(R.string.err_mobi_corrupt)
         val count = u16(bytes, 76)
         val records = IntArray(count) { u32(bytes, 78 + it * 8).toInt() }
-        val r0 = records.getOrNull(0) ?: throw UnsupportedBookException("Este arquivo do Kindle está vazio.")
+        val r0 = records.getOrNull(0) ?: throw UnsupportedBookException(R.string.err_mobi_empty)
         val hasMobiHeader = bytes.size > r0 + 24 && String(bytes, r0 + 16, 4, Charsets.ISO_8859_1) == "MOBI"
         val mobiLength = if (hasMobiHeader) u32(bytes, r0 + 20).toInt() else 0
         val encoding = if (hasMobiHeader && u32(bytes, r0 + 28) == 65001L) Charsets.UTF_8 else Charset.forName("windows-1252")

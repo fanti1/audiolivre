@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -63,25 +64,27 @@ internal object AppLinks {
     const val AUTHOR = "https://github.com/fanti1"
 }
 
-private class Credit(val name: String, val use: String, val license: String, val url: String)
+// `license` is a name that needs no translating; `licenseText` one that does.
+private class Credit(val name: String, val use: Int, val license: String, val url: String, val licenseText: Int? = null)
 
 // The same projects as the README's credits table; keep the two in step.
 private val CREDITS = listOf(
-    Credit("sherpa-onnx", "Motor de voz", "Apache 2.0", "https://github.com/k2-fsa/sherpa-onnx"),
-    Credit("ONNX Runtime", "Execução dos modelos de voz", "MIT", "https://github.com/microsoft/onnxruntime"),
-    Credit("Piper", "Vozes em português", "CC0, CC BY 4.0 e outras (veja cada voz)", "https://huggingface.co/rhasspy/piper-voices"),
-    Credit("TTS-Portuguese Corpus", "Gravações da voz Edresson, de Edresson Casanova", "CC BY 4.0", "https://github.com/Edresson/TTS-Portuguese-Corpus"),
-    Credit("eSpeak NG", "Pronúncia", "GPL-3.0", "https://github.com/espeak-ng/espeak-ng"),
-    Credit("Firefox Translations (Mozilla)", "Modelos de tradução", "MPL 2.0", "https://github.com/mozilla/translations"),
-    Credit("slimt", "Motor de tradução, na versão de David Ventura", "GPL-2.0 ou posterior", "https://github.com/DavidVentura/slimt"),
-    Credit("SentencePiece · ruy · cpuinfo", "Base do motor de tradução", "Apache 2.0 · Apache 2.0 · BSD", "https://github.com/google/sentencepiece"),
-    Credit("PdfBox-Android", "Leitura de PDF", "Apache 2.0", "https://github.com/TomRoush/PdfBox-Android"),
-    Credit("Apache Commons Compress", "Descompactar as vozes", "Apache 2.0", "https://commons.apache.org/proper/commons-compress/"),
-    Credit("XZ for Java", "Descompactar as vozes", "Domínio público", "https://tukaani.org/xz/java.html"),
-    Credit("Literata e Inter", "Fontes", "SIL Open Font License 1.1", "https://github.com/googlefonts/literata"),
-    Credit("Atkinson Hyperlegible", "Fonte para baixa visão, do Braille Institute", "SIL Open Font License 1.1", "https://www.brailleinstitute.org/freefont/"),
-    Credit("OpenDyslexic", "Fonte para dislexia, de Abbie Gonzalez", "SIL Open Font License 1.1", "https://opendyslexic.org"),
-    Credit("Jetpack Compose, AndroidX e Kotlin", "Base do app", "Apache 2.0", "https://developer.android.com/jetpack"),
+    Credit("sherpa-onnx", R.string.credit_sherpa, "Apache 2.0", "https://github.com/k2-fsa/sherpa-onnx"),
+    Credit("ONNX Runtime", R.string.credit_onnx, "MIT", "https://github.com/microsoft/onnxruntime"),
+    Credit("Piper", R.string.credit_piper, "", "https://huggingface.co/rhasspy/piper-voices", R.string.credit_piper_license),
+    Credit("TTS-Portuguese Corpus", R.string.credit_edresson, "CC BY 4.0", "https://github.com/Edresson/TTS-Portuguese-Corpus"),
+    Credit("eSpeak NG", R.string.credit_espeak, "GPL-3.0", "https://github.com/espeak-ng/espeak-ng"),
+    Credit("Firefox Translations (Mozilla)", R.string.credit_firefox, "MPL 2.0", "https://github.com/mozilla/translations"),
+    Credit("slimt", R.string.credit_slimt, "", "https://github.com/DavidVentura/slimt", R.string.credit_slimt_license),
+    Credit("SentencePiece · ruy · cpuinfo", R.string.credit_sentencepiece, "Apache 2.0 · Apache 2.0 · BSD", "https://github.com/google/sentencepiece"),
+    Credit("PdfBox-Android", R.string.credit_pdfbox, "Apache 2.0", "https://github.com/TomRoush/PdfBox-Android"),
+    Credit("Apache Commons Compress", R.string.credit_unpack, "Apache 2.0", "https://commons.apache.org/proper/commons-compress/"),
+    Credit("XZ for Java", R.string.credit_unpack, "", "https://tukaani.org/xz/java.html", R.string.credit_public_domain),
+    Credit("Literata · Inter", R.string.credit_fonts, "SIL Open Font License 1.1", "https://github.com/googlefonts/literata"),
+    Credit("Atkinson Hyperlegible", R.string.credit_atkinson, "SIL Open Font License 1.1", "https://www.brailleinstitute.org/freefont/"),
+    Credit("OpenDyslexic", R.string.credit_dyslexic, "SIL Open Font License 1.1", "https://opendyslexic.org"),
+    Credit("FLORES-200 (Meta)", R.string.credit_flores, "CC BY-SA 4.0", "https://github.com/facebookresearch/flores"),
+    Credit("Jetpack Compose · AndroidX · Kotlin", R.string.credit_jetpack, "Apache 2.0", "https://developer.android.com/jetpack"),
 )
 
 class AboutActivity : ComponentActivity() {
@@ -91,7 +94,7 @@ class AboutActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             EbookTheme {
-                InfoScaffold(title = "Sobre", onBack = ::finish) {
+                InfoScaffold(title = stringResource(R.string.action_about), onBack = ::finish) {
                     AboutContent(
                         onManual = { startActivity(Intent(this@AboutActivity, ManualActivity::class.java)) },
                         onPrivacy = { startActivity(Intent(this@AboutActivity, PrivacyActivity::class.java)) },
@@ -124,26 +127,25 @@ private fun ColumnScope.AboutContent(onManual: () -> Unit, onPrivacy: () -> Unit
         Spacer(Modifier.height(16.dp))
         Text("Audiolivre", style = MaterialTheme.typography.headlineMedium, fontFamily = LiterataFamily)
         Text(
-            "Versão ${BuildConfig.VERSION_NAME}",
+            stringResource(R.string.version, BuildConfig.VERSION_NAME),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(14.dp))
-        Text("Todo livro vira audiolivro.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.tagline), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(6.dp))
         Text(
-            "Lê seus livros em voz alta com vozes brasileiras feitas por IA, direto no celular e sem internet. " +
-                "Grátis, sem anúncios e de código aberto.",
+            stringResource(R.string.about_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
     }
 
-    InfoGroup("Ajuda") {
-        InfoRow("Como usar o app", "Passo a passo, do primeiro livro às vozes", onClick = onManual)
+    InfoGroup(stringResource(R.string.help)) {
+        InfoRow(stringResource(R.string.how_to_use_app), stringResource(R.string.how_to_use_app_note), onClick = onManual)
         InfoDivider()
-        InfoRow("Relatório de suporte", "Informações técnicas para mandar junto com um problema") {
+        InfoRow(stringResource(R.string.support_report), stringResource(R.string.support_report_note)) {
             scope.launch { report = SupportReport.build(context) }
         }
     }
@@ -156,37 +158,36 @@ private fun ColumnScope.AboutContent(onManual: () -> Unit, onPrivacy: () -> Unit
         )
     }
 
-    InfoGroup("Projeto") {
-        InfoRow("Código-fonte", "github.com/fanti1/audiolivre", external = true) { open(AppLinks.REPO) }
+    InfoGroup(stringResource(R.string.project)) {
+        InfoRow(stringResource(R.string.source_code), "github.com/fanti1/audiolivre", external = true) { open(AppLinks.REPO) }
         InfoDivider()
-        InfoRow("Relatar um problema ou sugerir algo", "Pelas issues do GitHub", external = true) { open(AppLinks.ISSUES) }
+        InfoRow(stringResource(R.string.report_problem), stringResource(R.string.report_problem_note), external = true) { open(AppLinks.ISSUES) }
         InfoDivider()
-        InfoRow("Versões novas", "Baixe a mais recente em Releases", external = true) { open(AppLinks.RELEASES) }
+        InfoRow(stringResource(R.string.new_versions), stringResource(R.string.new_versions_note), external = true) { open(AppLinks.RELEASES) }
         InfoDivider()
-        InfoRow("Feito por", "fanti1", external = true) { open(AppLinks.AUTHOR) }
+        InfoRow(stringResource(R.string.made_by), "fanti1", external = true) { open(AppLinks.AUTHOR) }
     }
 
-    InfoGroup("Privacidade") {
-        InfoRow("Privacidade e LGPD", "O app não coleta nenhum dado seu", onClick = onPrivacy)
+    InfoGroup(stringResource(R.string.privacy_title)) {
+        InfoRow(stringResource(R.string.privacy_lgpd), stringResource(R.string.privacy_lgpd_note), onClick = onPrivacy)
     }
 
-    InfoGroup("Licença") {
+    InfoGroup(stringResource(R.string.license)) {
         Text(
-            "O Audiolivre é software livre, sob a licença GPL-3.0: você pode usar, estudar, modificar e compartilhar " +
-                "o app. Quem distribuir uma versão modificada precisa manter a mesma licença e publicar o código. " +
-                "O nome vem daí: audiolivro + livre.",
+            stringResource(R.string.license_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(16.dp),
         )
         InfoDivider()
-        InfoRow("Ler a licença completa", "GNU General Public License v3.0", external = true) { open(AppLinks.LICENSE) }
+        InfoRow(stringResource(R.string.read_full_license), "GNU General Public License v3.0", external = true) { open(AppLinks.LICENSE) }
     }
 
-    InfoGroup("Feito com") {
+    InfoGroup(stringResource(R.string.made_with)) {
         CREDITS.forEachIndexed { i, credit ->
             if (i > 0) InfoDivider()
-            InfoRow(credit.name, "${credit.use} · ${credit.license}", external = true) { open(credit.url) }
+            val license = credit.licenseText?.let { stringResource(it) } ?: credit.license
+            InfoRow(credit.name, "${stringResource(credit.use)} · $license", external = true) { open(credit.url) }
         }
     }
 }
@@ -201,7 +202,7 @@ internal fun InfoScaffold(title: String, onBack: () -> Unit, content: @Composabl
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Voltar")
+                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
                     }
                 },
             )

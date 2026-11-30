@@ -1,5 +1,8 @@
 package io.github.fanti1.audiolivre.formats
 
+import androidx.annotation.StringRes
+import io.github.fanti1.audiolivre.data.UserFacingException
+
 // One paragraph or heading as a reflowable format gives it. Unlike a PDF, these formats already say where each
 // paragraph starts and ends, so none of the page geometry the PDF path has to guess at is involved.
 data class TextBlock(val text: String, val isHeading: Boolean = false)
@@ -12,6 +15,8 @@ class ImportedBook(
     val author: String?,
     val blocks: List<TextBlock>,
     val toc: List<TocEntry> = emptyList(),
+    // The language the file says it is in (EPUB dc:language, FB2 lang), as written there; null when silent.
+    val language: String? = null,
 ) {
     // Project Gutenberg wraps every book in an English header and a long license; read aloud, they'd be the
     // first and last thing the listener hears. Both are fenced by "*** START/END OF ... PROJECT GUTENBERG".
@@ -22,7 +27,7 @@ class ImportedBook(
         val end = blocks.indexOfFirst { GUTENBERG_END.containsMatchIn(it.text) }.takeIf { it > start } ?: blocks.size
         val cleanTitle = title?.let { GUTENBERG_TITLE.matchEntire(it)?.groupValues?.get(1) ?: it }
         if (start == -1 && end == blocks.size) {
-            return if (cleanTitle == title) this else ImportedBook(cleanTitle, author, blocks, toc)
+            return if (cleanTitle == title) this else ImportedBook(cleanTitle, author, blocks, toc, language)
         }
         val header = blocks.subList(0, maxOf(start, 0))
         var first = start + 1
@@ -32,6 +37,7 @@ class ImportedBook(
             author = author ?: header.firstNotNullOfOrNull { AUTHOR_LINE.matchEntire(it.text)?.groupValues?.get(1) },
             blocks = blocks.subList(first, end),
             toc = toc.filter { it.block in first until end }.map { it.copy(block = it.block - first) },
+            language = language,
         )
     }
 
@@ -46,4 +52,4 @@ class ImportedBook(
 }
 
 // The message is shown to the reader as is, so it is written for them.
-class UnsupportedBookException(message: String) : Exception(message)
+class UnsupportedBookException(@StringRes messageRes: Int) : UserFacingException(messageRes)

@@ -17,6 +17,7 @@ import io.github.fanti1.audiolivre.R
 import io.github.fanti1.audiolivre.data.BookCache
 import io.github.fanti1.audiolivre.data.CrashLog
 import io.github.fanti1.audiolivre.data.LibraryStore
+import io.github.fanti1.audiolivre.data.readerMessage
 import io.github.fanti1.audiolivre.data.sha256Hex
 import io.github.fanti1.audiolivre.ui.ReaderActivity
 import kotlinx.coroutines.CancellationException
@@ -35,8 +36,8 @@ class TranslationService : LifecycleService() {
     override fun onCreate() {
         super.onCreate()
         val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        manager.createNotificationChannel(NotificationChannel(PROGRESS_CHANNEL, "Tradução em andamento", NotificationManager.IMPORTANCE_LOW))
-        manager.createNotificationChannel(NotificationChannel(DONE_CHANNEL, "Tradução pronta", NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(NotificationChannel(PROGRESS_CHANNEL, getString(R.string.channel_translating), NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel(DONE_CHANNEL, getString(R.string.channel_translated), NotificationManager.IMPORTANCE_DEFAULT))
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -55,30 +56,31 @@ class TranslationService : LifecycleService() {
 
     private fun start(uri: String) {
         // A foreground service has to show its notification at once, even when there turns out to be nothing to do.
-        showProgress(uri, "Preparando a tradução…", null)
+        showProgress(uri, getString(R.string.preparing_translation_title), getString(R.string.preparing_translation), null)
         if (jobs[uri]?.isActive == true) return
         val pending = TranslationJobs.take(uri) ?: return stopIfIdle()
         acquireWakeLock()
+        val heading = getString(R.string.translating_into, languageName(pending.target))
         jobs[uri] = lifecycleScope.launch {
             try {
-                val book = BookTranslationFlow(this@TranslationService).translate(pending.book, sha256Hex(uri), pending.language) { step ->
+                val book = BookTranslationFlow(this@TranslationService).translate(pending.book, sha256Hex(uri), pending.language, pending.target) { step ->
                     TranslationJobs.set(uri, TranslationJobs.Status.Running(step))
                     when (step) {
-                        is TranslationStep.Downloading -> showProgress(uri, "Baixando o tradutor de ${languageName(step.language)}", step.percent)
-                        is TranslationStep.Translating -> showProgress(uri, "Traduzindo “${pending.title}”", step.percent)
+                        is TranslationStep.Downloading -> showProgress(uri, heading, getString(R.string.downloading_translator_from, languageName(step.language)), step.percent)
+                        is TranslationStep.Translating -> showProgress(uri, heading, getString(R.string.translating_book, pending.title), step.percent)
                         else -> Unit
                     }
                 }
                 BookCache(applicationContext).save(Uri.parse(uri), book)
                 LibraryStore(applicationContext).renameIfDifferent(uri, book.title)
                 TranslationJobs.set(uri, TranslationJobs.Status.Done)
-                notifyFinished(uri, "Tradução pronta", "“${book.title}” já pode ser lido e ouvido.")
+                notifyFinished(uri, getString(R.string.channel_translated), getString(R.string.translation_ready_body, book.title))
             } catch (e: CancellationException) {
                 TranslationJobs.clear(uri)
                 throw e
             } catch (e: Throwable) {
-                TranslationJobs.set(uri, TranslationJobs.Status.Failed(e.message ?: "Erro na tradução", CrashLog.describe(e, "traduzindo")))
-                notifyFinished(uri, "A tradução não terminou", "Abra o livro para ver o que aconteceu e tentar de novo.")
+                TranslationJobs.set(uri, TranslationJobs.Status.Failed(e.readerMessage(this@TranslationService) ?: getString(R.string.translation_error), CrashLog.describe(e, "traduzindo")))
+                notifyFinished(uri, getString(R.string.translation_failed), getString(R.string.translation_failed_body))
             } finally {
                 jobs.remove(uri)
                 stopIfIdle()
@@ -102,18 +104,18 @@ class TranslationService : LifecycleService() {
             .apply { acquire(WAKE_LOCK_LIMIT_MS) }
     }
 
-    private fun showProgress(uri: String, text: String, percent: Int?) {
+    private fun showProgress(uri: String, title: String, text: String, percent: Int?) {
         if (percent != null && percent == lastPercent) return
         lastPercent = percent ?: -1
         val notification = NotificationCompat.Builder(this, PROGRESS_CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Traduzindo para o português")
+            .setContentTitle(title)
             .setContentText(text)
             .setProgress(100, percent ?: 0, percent == null)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openBook(uri))
-            .addAction(0, "Cancelar", cancelIntent(uri))
+            .addAction(0, getString(R.string.cancel), cancelIntent(uri))
             .build()
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
         ServiceCompat.startForeground(this, PROGRESS_ID, notification, type)

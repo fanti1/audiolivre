@@ -69,6 +69,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -95,6 +96,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import android.content.Context
+import android.content.res.Resources
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.runtime.DisposableEffect
@@ -209,6 +211,7 @@ private fun ReaderContent(
             lineSpacing = prefs.lineSpacing,
             font = prefs.font,
             alignment = prefs.alignment,
+            language = book.language,
         )
         val layoutKey = "${spec.cacheKey()}|${book.paragraphs.size}|${book.paragraphStarts.last()}"
 
@@ -462,8 +465,8 @@ private fun PagedReader(
                         .height(FOOTER_HEIGHT),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    FooterText("Página ${index + 1} de ${pages.size}", colors, Modifier.weight(1f))
-                    FooterText("${(index + 1) * 100 / pages.size}%", colors)
+                    FooterText(stringResource(R.string.page_of, index + 1, pages.size), colors, Modifier.weight(1f))
+                    FooterText(stringResource(R.string.percent, (index + 1) * 100 / pages.size), colors)
                 }
             }
         }
@@ -489,7 +492,7 @@ private fun PagedReader(
                 ) {
                     Icon(painterResource(R.drawable.ic_play), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Voltar ao áudio · pág. ${audioPage + 1}", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.back_to_audio, audioPage + 1), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -520,7 +523,7 @@ private fun PagedReader(
                 currentPage = pagerState.currentPage,
                 pageCount = pages.size,
                 chapterTimeLeft = remember(pagerState.currentPage, speed) {
-                    chapterTimeLeft(book, firstSentenceOnPage(book, pages[pagerState.currentPage]), speed)
+                    chapterTimeLeft(context.resources, book, firstSentenceOnPage(book, pages[pagerState.currentPage]), speed)
                 },
                 isPlaying = playback.isPlaying,
                 speed = speed,
@@ -545,7 +548,7 @@ private fun PagedReader(
                     }) {
                         Icon(painterResource(R.drawable.ic_play), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Ler a partir daqui")
+                        Text(stringResource(R.string.read_from_here))
                     }
                 }
             }
@@ -601,8 +604,8 @@ private fun PaginationFailed(details: String, colors: ReadingColors, onBack: () 
     var showDetails by remember { mutableStateOf(false) }
     if (showDetails) {
         ErrorReportDialog(
-            title = "Detalhes do erro",
-            intro = "Copie e cole numa issue em github.com/fanti1/audiolivre/issues.",
+            title = stringResource(R.string.error_details),
+            intro = stringResource(R.string.error_details_intro),
             report = details,
             onDismiss = { showDetails = false },
         )
@@ -614,11 +617,11 @@ private fun PaginationFailed(details: String, colors: ReadingColors, onBack: () 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("Não consegui montar as páginas deste livro", style = MaterialTheme.typography.titleLarge, color = colors.text)
+        Text(stringResource(R.string.cannot_paginate), style = MaterialTheme.typography.titleLarge, color = colors.text)
         TextButton(onClick = { showDetails = true }, modifier = Modifier.padding(top = 16.dp)) {
-            Text("Ver detalhes do erro")
+            Text(stringResource(R.string.see_error_details))
         }
-        TextButton(onClick = onBack) { Text("Voltar") }
+        TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
     }
 }
 
@@ -635,7 +638,7 @@ private fun PaginatingIndicator(progress: Float, colors: ReadingColors) {
             trackColor = colors.text.copy(alpha = 0.12f),
         )
         Text(
-            "Diagramando páginas…",
+            stringResource(R.string.paginating),
             modifier = Modifier.padding(top = 18.dp),
             color = colors.text.copy(alpha = 0.7f),
             style = MaterialTheme.typography.bodyMedium,
@@ -661,7 +664,7 @@ private fun TopMenu(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Voltar à biblioteca")
+                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back_to_library))
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -676,10 +679,10 @@ private fun TopMenu(
                 }
             }
             IconButton(onClick = onToc) {
-                Icon(painterResource(R.drawable.ic_menu_book), contentDescription = "Sumário")
+                Icon(painterResource(R.drawable.ic_menu_book), contentDescription = stringResource(R.string.contents))
             }
             IconButton(onClick = onAppearance) {
-                Icon(painterResource(R.drawable.ic_text_fields), contentDescription = "Aparência")
+                Icon(painterResource(R.drawable.ic_text_fields), contentDescription = stringResource(R.string.appearance))
             }
         }
     }
@@ -716,7 +719,7 @@ private fun BottomMenu(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(modifier = Modifier.fillMaxWidth()) {
-                Text("Página ${shownPage + 1} de $pageCount", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.page_of, shownPage + 1, pageCount), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 Text(chapterTimeLeft, style = MaterialTheme.typography.bodySmall, color = colors.text.copy(alpha = 0.65f))
             }
             if (pageCount > 1) {
@@ -748,7 +751,7 @@ private fun BottomMenu(
                 IconButton(onClick = onPrevious, modifier = Modifier.size(skipSize)) {
                     Icon(
                         painterResource(R.drawable.ic_skip_previous),
-                        contentDescription = "Frase anterior",
+                        contentDescription = stringResource(R.string.previous_sentence),
                         modifier = Modifier.size(if (large) 40.dp else 24.dp),
                     )
                 }
@@ -759,14 +762,14 @@ private fun BottomMenu(
                 ) {
                     Icon(
                         painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
-                        contentDescription = if (isPlaying) "Pausar" else "Ouvir",
+                        contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.listen),
                         modifier = Modifier.size(if (large) 50.dp else 34.dp),
                     )
                 }
                 IconButton(onClick = onNext, modifier = Modifier.size(skipSize)) {
                     Icon(
                         painterResource(R.drawable.ic_skip_next),
-                        contentDescription = "Próxima frase",
+                        contentDescription = stringResource(R.string.next_sentence),
                         modifier = Modifier.size(if (large) 40.dp else 24.dp),
                     )
                 }
@@ -789,13 +792,14 @@ private fun SleepTimerButton(timer: SleepTimer?, colors: ReadingColors, onSet: (
     }
     val label = when {
         timer == null -> null
-        timer.endsAt == null -> "fim do cap."
-        else -> "${((timer.endsAt - now) / 60_000 + 1).coerceAtLeast(1)} min"
+        timer.endsAt == null -> stringResource(R.string.timer_end_of_chapter_short)
+        else -> stringResource(R.string.timer_minutes_short, ((timer.endsAt - now) / 60_000 + 1).coerceAtLeast(1).toInt())
     }
+    val timerDescription = if (label == null) stringResource(R.string.timer_none) else stringResource(R.string.timer_set, label)
     Box {
         TextButton(
             onClick = { open = true },
-            modifier = Modifier.semantics { contentDescription = if (label == null) "Timer para parar a leitura" else "Timer: para em $label" },
+            modifier = Modifier.semantics { contentDescription = timerDescription },
         ) {
             Icon(painterResource(R.drawable.ic_timer), contentDescription = null, tint = colors.text, modifier = Modifier.size(20.dp))
             if (label != null) {
@@ -806,19 +810,19 @@ private fun SleepTimerButton(timer: SleepTimer?, colors: ReadingColors, onSet: (
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             listOf(15, 30, 45, 60).forEach { minutes ->
                 DropdownMenuItem(
-                    text = { Text(if (minutes == 60) "Parar em 1 hora" else "Parar em $minutes minutos") },
+                    text = { Text(if (minutes == 60) stringResource(R.string.stop_in_hour) else stringResource(R.string.stop_in_minutes, minutes)) },
                     onClick = {
                         open = false
                         onSet(SleepTimer(System.currentTimeMillis() + minutes * 60_000L))
                     },
                 )
             }
-            DropdownMenuItem(text = { Text("Parar no fim do capítulo") }, onClick = {
+            DropdownMenuItem(text = { Text(stringResource(R.string.stop_end_of_chapter)) }, onClick = {
                 open = false
                 onSet(SleepTimer(null))
             })
             if (timer != null) {
-                DropdownMenuItem(text = { Text("Desligar o timer") }, onClick = {
+                DropdownMenuItem(text = { Text(stringResource(R.string.timer_off)) }, onClick = {
                     open = false
                     onSet(null)
                 })
@@ -841,7 +845,7 @@ private fun SpeedButton(speed: Float, colors: ReadingColors, onSpeed: (Float) ->
                 DropdownMenuItem(
                     text = {
                         Text(
-                            speedLabel(preset) + if (preset == 1f) "  (audiolivro)" else "",
+                            if (preset == 1f) stringResource(R.string.audiobook_preset, speedLabel(preset)) else speedLabel(preset),
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         )
@@ -858,10 +862,10 @@ private fun SpeedButton(speed: Float, colors: ReadingColors, onSpeed: (Float) ->
 
 private fun speedLabel(speed: Float): String {
     val pattern = if ((speed * 100).roundToInt() % 10 == 0) "%.1f×" else "%.2f×"
-    return pattern.format(Locale("pt", "BR"), speed)
+    return pattern.format(Locale.getDefault(), speed)
 }
 
-private fun chapterTimeLeft(book: BookDocument, fromSentence: Int, speed: Float): String {
+private fun chapterTimeLeft(resources: Resources, book: BookDocument, fromSentence: Int, speed: Float): String {
     if (book.sentences.isEmpty()) return ""
     val chapter = book.chapterOf(fromSentence)
     var words = 0
@@ -872,9 +876,9 @@ private fun chapterTimeLeft(book: BookDocument, fromSentence: Int, speed: Float)
     }
     val minutes = (words / (WORDS_PER_MINUTE * speed)).toInt()
     return when {
-        minutes < 1 -> "menos de 1 min no capítulo"
-        minutes < 60 -> "$minutes min restantes no capítulo"
-        else -> "${minutes / 60}h${"%02d".format(minutes % 60)} restantes no capítulo"
+        minutes < 1 -> resources.getString(R.string.chapter_left_under_minute)
+        minutes < 60 -> resources.getString(R.string.chapter_left_minutes, minutes)
+        else -> resources.getString(R.string.chapter_left_hours, minutes / 60, minutes % 60)
     }
 }
 
