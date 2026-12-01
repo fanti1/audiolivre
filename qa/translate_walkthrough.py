@@ -29,8 +29,7 @@ def main() -> None:
     s.adb("install", "-r", "-g", str(args.apk))
     s.shell(f"pm grant {s.PACKAGE} android.permission.POST_NOTIFICATIONS")
     s.shell("am force-stop com.google.android.documentsui")
-    s.shell(f"am start -n {s.PACKAGE}/.ui.LibraryActivity")
-    s.wait_for(r"(Biblioteca|Adicionar livro)")
+    s.open_library()
 
     name = args.book.name
     s.adb("push", str(args.book), f"{s.DEVICE_DIR}/{name}")

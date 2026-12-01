@@ -10,7 +10,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +31,7 @@ import io.github.fanti1.audiolivre.R
 import io.github.fanti1.audiolivre.data.BookStorage
 import io.github.fanti1.audiolivre.data.CrashLog
 import io.github.fanti1.audiolivre.data.LibraryStore
+import io.github.fanti1.audiolivre.data.OnboardingStore
 import io.github.fanti1.audiolivre.data.OpenedBooks
 import io.github.fanti1.audiolivre.data.RecentFilesStore
 import io.github.fanti1.audiolivre.formats.BookFormat
@@ -59,6 +63,7 @@ class LibraryActivity : ComponentActivity() {
         val storage = BookStorage(applicationContext)
         val resume = ResumePositionStore(applicationContext)
         val legacy = RecentFilesStore(applicationContext)
+        val onboarding = OnboardingStore(applicationContext)
 
         setContent {
             val context = LocalContext.current
@@ -111,8 +116,21 @@ class LibraryActivity : ComponentActivity() {
             }
 
             var lastCrash by remember { mutableStateOf(CrashLog.read(context)) }
+            // Null while it is being read from disk: neither the tutorial nor the shelf flashes on screen for a frame.
+            val tutorialSeen by onboarding.seen.collectAsState(initial = null)
 
             EbookTheme {
+                when (tutorialSeen) {
+                    null -> {
+                        Surface(modifier = Modifier.fillMaxSize()) {}
+                        return@EbookTheme
+                    }
+                    false -> {
+                        OnboardingScreen(onDone = { scope.launch { onboarding.markSeen() } })
+                        return@EbookTheme
+                    }
+                    true -> Unit
+                }
                 LibraryScreen(
                     entries = entries,
                     snackbarHost = snackbar,

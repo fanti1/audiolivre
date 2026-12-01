@@ -76,6 +76,21 @@ chapter I and reads it aloud. Along the way it captures:
 - the voice screen and the manual.
 
 The two translation screens (`traducao.png`, `traduzindo.png`) are steps 1 and 3 of `translate_walkthrough.py`.
+The first-use tutorial (`tutorial-1.png` … `tutorial-5.png`) and the player in the quick settings
+(`notificacao.png`) come from `tutorial_screens.py`, which is quicker than the full walk. With Android's animations
+off, each tutorial picture stands still on its most telling moment.
+
+Every script skips the tutorial with `skip_tutorial()` after clearing the app.
+
+# Reading position and the player outside the app
+
+`position_check.py` (10 scenarios: leafing, "Ler a partir daqui", rotation, kill while reading, restart) and
+`resume_check.py` (6 more: pausing on a page away from the voice, the screen locked while reading, back to the
+library and in again, a kill right after "Ler a partir daqui", the sentence shown by the player, a tap on the
+player) print PASS or FAIL with the numbers behind each one. Run both against the old and the new APK, 3 times:
+
+    python qa/position_check.py --apk <apk> --repeat 3
+    python qa/resume_check.py --apk <apk> --repeat 3
 
 The notification shot shows Android's own interface, so set the emulator to Portuguese first. This needs to be done only once per AVD:
 

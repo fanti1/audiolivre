@@ -71,8 +71,7 @@ def find_scrolling(pattern: str, swipes: int = 6) -> s.Node:
 def main() -> None:
     s.wait_boot()
     s.prepare_device()
-    s.shell(f"am start -n {s.PACKAGE}/.ui.LibraryActivity")
-    s.wait_for(r"(Biblioteca|Adicionar livro)")
+    s.open_library()
     scale = density()
     problems = audit("Biblioteca", scale)
 

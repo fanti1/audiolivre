@@ -217,7 +217,7 @@
     <string name="manual_s3_1">Toque no meio da página para mostrar os controles. O botão do meio toca e pausa; as setas voltam ou avançam uma frase.</string>
     <string name="manual_s3_2">Para ouvir a partir de um ponto, toque e segure numa frase e escolha “Ler a partir daqui”.</string>
     <string name="manual_s3_3">A frase que está sendo lida fica destacada, e as páginas viram sozinhas.</string>
-    <string name="manual_s3_4">Pode bloquear a tela ou abrir outro app: a leitura continua, e os controles ficam na notificação.</string>
+    <string name="manual_s3_4">Pode bloquear a tela ou abrir outro app: a leitura continua. Na tela de bloqueio e na notificação aparece a frase que está sendo lida, com os botões de pausar, voltar e passar frase; tocar ali abre o livro.</string>
     <string name="manual_s3_5">Os botões do fone de ouvido também funcionam: tocar e pausar, e avançar ou voltar uma frase.</string>
     <string name="manual_s3_6">Para dormir ouvindo: toque no relógio, ao lado dos controles, e escolha parar depois de 15, 30, 45 ou 60 minutos, ou no fim do capítulo.</string>
     <string name="manual_s4">4. Ler e navegar</string>
@@ -366,4 +366,31 @@
     <string name="next_page">Próxima página</string>
     <string name="previous_page">Página anterior</string>
     <string name="manual_s1_5">Também dá para abrir um livro direto de outro app (Arquivos, WhatsApp, e-mail, Downloads): toque no arquivo e escolha Audiolivre. Escolha “Sempre” para o Audiolivre ser o app padrão daquele tipo de arquivo.</string>
+    <!-- First-use tutorial -->
+    <string name="onboarding_step">Passo %1$d de %2$d</string>
+    <string name="onboarding_skip">Pular</string>
+    <string name="onboarding_next">Próximo</string>
+    <string name="onboarding_start">Começar</string>
+    <string name="onboarding_add_title">Traga seus livros</string>
+    <string name="onboarding_add_body">Toque em Adicionar livro e escolha um arquivo do celular: PDF, EPUB, Kindle, Word, TXT e outros. Ele fica guardado na sua biblioteca.</string>
+    <string name="onboarding_play_title">Toque no meio e dê play</string>
+    <string name="onboarding_play_body">Com o livro aberto, toque no meio da página para mostrar os controles e aperte o botão de play. A frase que está sendo lida fica destacada.</string>
+    <string name="onboarding_hold_title">Ou segure numa frase</string>
+    <string name="onboarding_hold_body">Quer ouvir de um ponto específico? Segure o dedo sobre a frase e toque em Ler a partir daqui.</string>
+    <string name="onboarding_pages_title">Vire as páginas à vontade</string>
+    <string name="onboarding_pages_body">Arraste para o lado ou toque na borda da página. Enquanto você ouve, as páginas acompanham a voz, e o app guarda sozinho onde você parou.</string>
+    <string name="onboarding_lock_title">Ouça com a tela bloqueada</string>
+    <string name="onboarding_lock_body">A leitura continua com o celular bloqueado. Na tela de bloqueio e nas notificações você pausa, passa ou volta frases e vê a frase que está sendo lida.</string>
+    <string name="onboarding_saved">Onde você parou fica salvo</string>
+    <string name="onboarding_book_title">Dom Casmurro</string>
+    <string name="onboarding_chapter">Do título</string>
+    <string name="onboarding_file_2">Iracema.epub</string>
+    <string name="onboarding_file_3">Contos.docx</string>
+    <string name="onboarding_sample_1">Uma noite destas, vindo da cidade para o Engenho Novo, encontrei no trem da Central um rapaz aqui do bairro, que eu conheço de vista e de chapéu.</string>
+    <string name="onboarding_sample_2">Cumprimentou-me, sentou-se ao pé de mim, falou da lua e dos ministros, e acabou recitando-me versos.</string>
+    <string name="onboarding_sample_3">A viagem era curta, e os versos pode ser que não fossem inteiramente maus.</string>
+    <string name="onboarding_sample_4">Sucedeu, porém, que, como eu estava cansado, fechei os olhos três ou quatro vezes; tanto bastou para que ele interrompesse a leitura e metesse os versos no bolso.</string>
+    <string name="onboarding_sample_5">Vi-lhe fazer um gesto para tirá-los outra vez do bolso, mas não passou do gesto; estava amuado.</string>
+    <string name="manual_tutorial">Ver o tutorial</string>
+    <string name="manual_tutorial_note">Os primeiros passos, com animações</string>
 </resources>

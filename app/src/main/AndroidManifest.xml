@@ -146,6 +146,10 @@
             android:name=".ui.ManualActivity"
             android:theme="@style/Theme.EbookReader" />
 
+        <activity
+            android:name=".ui.OnboardingActivity"
+            android:theme="@style/Theme.EbookReader" />
+
         <service
             android:name=".service.PlaybackService"
             android:foregroundServiceType="mediaPlayback"

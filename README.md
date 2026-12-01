@@ -53,8 +53,14 @@ PDF, EPUB, Kindle, Word e mais. Grátis e de código aberto.
   <tr>
     <td align="center"><img src="docs/screenshots/traducao.png" width="190" alt="Livro em outro idioma" /><br /><sub><b>Livro em outro idioma</b></sub></td>
     <td align="center"><img src="docs/screenshots/traduzindo.png" width="190" alt="Traduzindo no celular" /><br /><sub><b>Traduzindo no celular</b></sub></td>
-    <td align="center"><img src="docs/screenshots/notificacao.png" width="190" alt="Controles na notificação" /><br /><sub><b>Com a tela desligada</b></sub></td>
+    <td align="center"><img src="docs/screenshots/notificacao.png" width="190" alt="Player com a frase que está sendo lida" /><br /><sub><b>Acompanhe de fora do app</b></sub></td>
     <td align="center"><img src="docs/screenshots/manual.png" width="190" alt="Como usar" /><br /><sub><b>Manual no app</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/tutorial-1.png" width="190" alt="Tutorial: traga seus livros" /><br /><sub><b>Tutorial no primeiro uso</b></sub></td>
+    <td align="center"><img src="docs/screenshots/tutorial-2.png" width="190" alt="Tutorial: toque no meio e dê play" /><br /><sub><b>Toque no meio e dê play</b></sub></td>
+    <td align="center"><img src="docs/screenshots/tutorial-3.png" width="190" alt="Tutorial: segure numa frase" /><br /><sub><b>Ou segure numa frase</b></sub></td>
+    <td align="center"><img src="docs/screenshots/tutorial-5.png" width="190" alt="Tutorial: ouça com a tela bloqueada" /><br /><sub><b>Ouça com a tela bloqueada</b></sub></td>
   </tr>
 </table>
 </div>
@@ -159,8 +165,9 @@ A página continua mostrando o texto original. Só o que a voz fala muda:
 
 - **Páginas de verdade**, como num leitor de e-book, com número da página e porcentagem lida.
 - **A frase que está sendo lida fica destacada** e a página vira sozinha, acompanhando a voz.
+- **Toque no meio da página** para mostrar os controles e aperte ▶️.
 - **Segure o dedo numa frase → "Ler a partir daqui".**
-- Folheou para longe? O botão **"Voltar ao áudio"** traz você de volta para onde a voz está.
+- Folheou para longe? O botão **"Voltar ao áudio"** traz você de volta para onde a voz está. Se pausar numa página longe da voz, a página volta sozinha para onde a leitura parou, e o play continua dali.
 - **Sumário**, barra para pular páginas e **tempo restante do capítulo**.
 - **Aparência:** 4 fontes, 13 tamanhos de letra, espaço entre linhas, margens, texto justificado ou à esquerda, temas **Escuro, Sépia, Claro e Contraste** e ajuste de brilho.
 - **Timer para dormir:** a leitura para depois de 15, 30, 45 ou 60 minutos, ou no fim do capítulo.
@@ -191,8 +198,8 @@ PDFs são feitos para imprimir, não para ler em voz alta. O app arruma isso ant
 
 - Capas (a do próprio livro, ou uma com o título quando o livro não tem), progresso de cada livro e um atalho para **continuar lendo**.
 - Guarda **a posição exata de cada livro**.
-- **Continua tocando com a tela desligada**, com controles na notificação e na tela de bloqueio. Pausa sozinho quando chega uma ligação.
-- Um manual **"Como usar"** dentro do próprio app.
+- **Continua tocando com a tela desligada.** Na tela de bloqueio e na notificação aparece **a frase que está sendo lida**, com o livro, o capítulo e a capa, e os botões de pausar, voltar e passar frase. Tocar ali abre o livro. Pausa sozinho quando chega uma ligação.
+- Um **tutorial animado no primeiro uso** mostra, em cinco passos, como ouvir. Ele fica em **Como usar → Ver o tutorial**, junto com o manual completo.
 
 ---
 
@@ -220,8 +227,9 @@ Para os outros idiomas há de uma a três vozes cada (cerca de 67 MB), escolhida
 1. No celular, abra a página de [**Releases**](https://github.com/fanti1/audiolivre/releases/latest) e baixe o arquivo **`.apk`** mais recente.
 2. Abra o arquivo baixado. Se o Android pedir, permita **"Instalar apps desconhecidos"** para o navegador ou para o gerenciador de arquivos.
 3. Se aparecer um aviso do **Play Protect**, toque em **"Mais detalhes" → "Instalar mesmo assim"**. Isso acontece com qualquer app instalado fora da Play Store.
-4. Abra o Audiolivre, toque em **Adicionar livro** e escolha um arquivo.
-5. Toque em ▶️. A voz do narrador já vem com o app, não precisa baixar nada.
+4. Abra o Audiolivre. Na primeira vez, um tutorial curto mostra como ouvir (dá para pular).
+5. Toque em **Adicionar livro** e escolha um arquivo.
+6. Toque no meio da página e depois em ▶️. A voz do narrador já vem com o app, não precisa baixar nada.
 
 **Para atualizar:** baixe o APK novo e instale por cima. Seus livros, posições de leitura e vozes continuam lá.
 

@@ -267,6 +267,22 @@ def back() -> None:
     time.sleep(1.2)
 
 
+def open_library() -> None:
+    """Starts the app on its library, past the first-use tutorial (shown on a cleared app)."""
+    shell(f"am start -n {PACKAGE}/.ui.LibraryActivity")
+    wait_for(r"(Biblioteca|Adicionar livro|Pular)")
+    skip_tutorial()
+    wait_for(r"(Biblioteca|Adicionar livro)")
+
+
+def skip_tutorial() -> None:
+    """The first-use tutorial covers the library until it is skipped, in whatever language the app is in."""
+    node = find(r"(Pular|Skip|Omitir)")
+    if node:
+        tap(node)
+        time.sleep(1)
+
+
 def screen_size() -> tuple[int, int]:
     match = re.search(r"(\d+)x(\d+)", shell("wm size"))
     return int(match.group(1)), int(match.group(2))
@@ -461,8 +477,7 @@ def main() -> None:
         shell(f"pm clear {PACKAGE}")
     shell(f"pm grant {PACKAGE} android.permission.POST_NOTIFICATIONS")
     shell("am force-stop com.google.android.documentsui")
-    shell(f"am start -n {PACKAGE}/.ui.LibraryActivity")
-    wait_for(r"(Biblioteca|Adicionar livro)")
+    open_library()
 
     # Adding a book that is already on the shelf just opens it again, so a --keep-data run adds whatever is missing.
     for book in books:

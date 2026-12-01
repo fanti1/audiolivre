@@ -218,7 +218,7 @@
     <string name="manual_s3_1">Tap the middle of the page to show the controls. The middle button plays and pauses; the arrows go back or forward one sentence.</string>
     <string name="manual_s3_2">To listen from a certain point, touch and hold a sentence and choose “Read from here”.</string>
     <string name="manual_s3_3">The sentence being read is highlighted, and the pages turn by themselves.</string>
-    <string name="manual_s3_4">You can lock the screen or open another app: the reading goes on, and the controls stay in the notification.</string>
+    <string name="manual_s3_4">You can lock the screen or open another app: the reading goes on. The lock screen and the notification show the sentence being read, with buttons to pause and go back or forward a sentence; a tap there opens the book.</string>
     <string name="manual_s3_5">Headphone buttons work too: play and pause, and skip a sentence forward or back.</string>
     <string name="manual_s3_6">To fall asleep listening: tap the clock next to the controls and choose to stop after 15, 30, 45 or 60 minutes, or at the end of the chapter.</string>
     <string name="manual_s4">4. Reading and moving around</string>
@@ -367,4 +367,31 @@
     <string name="next_page">Next page</string>
     <string name="previous_page">Previous page</string>
     <string name="manual_s1_5">You can also open a book straight from another app (Files, WhatsApp, e-mail, Downloads): tap the file and choose Audiolivre. Choose “Always” to make Audiolivre the default app for that type of file.</string>
+    <!-- First-use tutorial -->
+    <string name="onboarding_step">Step %1$d of %2$d</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_start">Get started</string>
+    <string name="onboarding_add_title">Bring your books</string>
+    <string name="onboarding_add_body">Tap Add book and pick a file on your phone: PDF, EPUB, Kindle, Word, TXT and more. It stays in your library.</string>
+    <string name="onboarding_play_title">Tap the middle, then play</string>
+    <string name="onboarding_play_body">With the book open, tap the middle of the page to show the controls and press play. The sentence being read is highlighted.</string>
+    <string name="onboarding_hold_title">Or hold a sentence</string>
+    <string name="onboarding_hold_body">Want to listen from a certain point? Hold your finger on the sentence and tap Read from here.</string>
+    <string name="onboarding_pages_title">Turn pages freely</string>
+    <string name="onboarding_pages_body">Swipe sideways or tap the edge of the page. While you listen, the pages follow the voice, and the app remembers where you stopped.</string>
+    <string name="onboarding_lock_title">Listen with the screen locked</string>
+    <string name="onboarding_lock_body">Reading goes on with the phone locked. On the lock screen and in the notifications you pause, skip or go back a sentence, and see the sentence being read.</string>
+    <string name="onboarding_saved">Your place is saved</string>
+    <string name="onboarding_book_title">Pride and Prejudice</string>
+    <string name="onboarding_chapter">Chapter 1</string>
+    <string name="onboarding_file_2">Emma.epub</string>
+    <string name="onboarding_file_3">Stories.docx</string>
+    <string name="onboarding_sample_1">It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.</string>
+    <string name="onboarding_sample_2">However little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families, that he is considered the rightful property of some one or other of their daughters.</string>
+    <string name="onboarding_sample_3">“My dear Mr. Bennet,” said his lady to him one day, “have you heard that Netherfield Park is let at last?”</string>
+    <string name="onboarding_sample_4">Mr. Bennet replied that he had not.</string>
+    <string name="onboarding_sample_5">“But it is,” returned she; “for Mrs. Long has just been here, and she told me all about it.”</string>
+    <string name="manual_tutorial">See the tutorial</string>
+    <string name="manual_tutorial_note">The first steps, animated</string>
 </resources>

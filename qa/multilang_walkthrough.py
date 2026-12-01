@@ -29,6 +29,8 @@ def fresh_app(apk: Path, locale: str) -> None:
     s.adb("install", "-g", str(apk))
     s.shell(f"cmd locale set-app-locales {s.PACKAGE} --locales {locale}")
     s.shell(f"am start -n {s.PACKAGE}/.ui.LibraryActivity")
+    s.wait_for(LIBRARY + r"|Add book|Añadir libro|Adicionar livro|Skip|Omitir|Pular")
+    s.skip_tutorial()
     s.wait_for(LIBRARY + r"|Add book|Añadir libro|Adicionar livro")
 
 

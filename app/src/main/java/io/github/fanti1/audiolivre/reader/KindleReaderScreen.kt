@@ -373,7 +373,10 @@ private fun PagedReader(
         if (follow && pagerState.currentPage != audioPage) pagerState.animateScrollToPage(audioPage)
     }
     LaunchedEffect(playback.isPlaying) {
-        if (playback.isPlaying) leafOrigin = null
+        // Paused while looking at another page (leafed through while it read): the pages go back to where the voice
+        // stopped, which is where play goes on and where the book opens next time. Leafing from there, paused,
+        // moves the place, as before.
+        if (playback.isPlaying) leafOrigin = null else follow = true
     }
     LaunchedEffect(pagerState) {
         pagerState.interactionSource.interactions.collect { if (it is DragInteraction.Start) userMoved = true }

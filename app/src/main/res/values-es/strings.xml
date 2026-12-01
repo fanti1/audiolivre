@@ -217,7 +217,7 @@
     <string name="manual_s3_1">Toca el centro de la página para mostrar los controles. El botón del medio reproduce y pausa; las flechas retroceden o avanzan una frase.</string>
     <string name="manual_s3_2">Para escuchar desde un punto, mantén pulsada una frase y elige «Leer desde aquí».</string>
     <string name="manual_s3_3">La frase que se está leyendo queda resaltada, y las páginas pasan solas.</string>
-    <string name="manual_s3_4">Puedes bloquear la pantalla o abrir otra app: la lectura sigue, y los controles quedan en la notificación.</string>
+    <string name="manual_s3_4">Puedes bloquear la pantalla o abrir otra app: la lectura sigue. La pantalla de bloqueo y la notificación muestran la frase que se está leyendo, con botones para pausar y retroceder o avanzar una frase; al tocar ahí se abre el libro.</string>
     <string name="manual_s3_5">Los botones de los auriculares también funcionan: reproducir y pausar, y avanzar o retroceder una frase.</string>
     <string name="manual_s3_6">Para dormirte escuchando: toca el reloj junto a los controles y elige detener tras 15, 30, 45 o 60 minutos, o al final del capítulo.</string>
     <string name="manual_s4">4. Leer y navegar</string>
@@ -366,4 +366,31 @@
     <string name="next_page">Página siguiente</string>
     <string name="previous_page">Página anterior</string>
     <string name="manual_s1_5">También puedes abrir un libro directamente desde otra app (Archivos, WhatsApp, correo, Descargas): toca el archivo y elige Audiolivre. Elige «Siempre» para que Audiolivre sea la app predeterminada de ese tipo de archivo.</string>
+    <!-- First-use tutorial -->
+    <string name="onboarding_step">Paso %1$d de %2$d</string>
+    <string name="onboarding_skip">Omitir</string>
+    <string name="onboarding_next">Siguiente</string>
+    <string name="onboarding_start">Empezar</string>
+    <string name="onboarding_add_title">Trae tus libros</string>
+    <string name="onboarding_add_body">Toca Añadir libro y elige un archivo del móvil: PDF, EPUB, Kindle, Word, TXT y otros. Queda guardado en tu biblioteca.</string>
+    <string name="onboarding_play_title">Toca el centro y dale a play</string>
+    <string name="onboarding_play_body">Con el libro abierto, toca el centro de la página para ver los controles y pulsa el botón de play. La frase que se está leyendo queda resaltada.</string>
+    <string name="onboarding_hold_title">O mantén pulsada una frase</string>
+    <string name="onboarding_hold_body">¿Quieres escuchar desde un punto concreto? Mantén el dedo sobre la frase y toca Leer desde aquí.</string>
+    <string name="onboarding_pages_title">Pasa las páginas a tu gusto</string>
+    <string name="onboarding_pages_body">Desliza hacia un lado o toca el borde de la página. Mientras escuchas, las páginas siguen a la voz, y la app recuerda dónde te quedaste.</string>
+    <string name="onboarding_lock_title">Escucha con la pantalla bloqueada</string>
+    <string name="onboarding_lock_body">La lectura sigue con el móvil bloqueado. En la pantalla de bloqueo y en las notificaciones pausas, avanzas o retrocedes frases y ves la frase que se está leyendo.</string>
+    <string name="onboarding_saved">Dónde te quedaste queda guardado</string>
+    <string name="onboarding_book_title">Don Quijote</string>
+    <string name="onboarding_chapter">Capítulo primero</string>
+    <string name="onboarding_file_2">Novelas ejemplares.epub</string>
+    <string name="onboarding_file_3">Cuentos.docx</string>
+    <string name="onboarding_sample_1">En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero, adarga antigua, rocín flaco y galgo corredor.</string>
+    <string name="onboarding_sample_2">Una olla de algo más vaca que carnero, salpicón las más noches, duelos y quebrantos los sábados, lentejas los viernes, algún palomino de añadidura los domingos, consumían las tres partes de su hacienda.</string>
+    <string name="onboarding_sample_3">Tenía en su casa una ama que pasaba de los cuarenta, y una sobrina que no llegaba a los veinte, y un mozo de campo y plaza.</string>
+    <string name="onboarding_sample_4">Frisaba la edad de nuestro hidalgo con los cincuenta años; era de complexión recia, seco de carnes, enjuto de rostro, gran madrugador y amigo de la caza.</string>
+    <string name="onboarding_sample_5">Es, pues, de saber que este sobredicho hidalgo, los ratos que estaba ocioso, que eran los más del año, se daba a leer libros de caballerías.</string>
+    <string name="manual_tutorial">Ver el tutorial</string>
+    <string name="manual_tutorial_note">Los primeros pasos, con animaciones</string>
 </resources>

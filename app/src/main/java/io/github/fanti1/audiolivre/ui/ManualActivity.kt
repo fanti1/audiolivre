@@ -1,5 +1,6 @@
 package io.github.fanti1.audiolivre.ui
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -9,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.fanti1.audiolivre.R
@@ -53,6 +55,11 @@ private fun ColumnScope.ManualContent() {
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier.padding(top = 8.dp),
     )
+
+    val context = LocalContext.current
+    InfoRow(stringResource(R.string.manual_tutorial), stringResource(R.string.manual_tutorial_note)) {
+        context.startActivity(Intent(context, OnboardingActivity::class.java))
+    }
 
     for ((title, bullets) in SECTIONS) {
         PolicySection(stringResource(title)) {

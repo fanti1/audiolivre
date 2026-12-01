@@ -74,6 +74,8 @@ def main():
     # The Files app's grant lives only as long as the app's process; after a kill, only a kept copy still reads.
     s.shell(f"am force-stop {s.PACKAGE}")
     s.shell(f"am start -n {s.PACKAGE}/.ui.LibraryActivity")
+    s.wait_for(r"(Biblioteca|Library|Pular|Skip)")
+    s.skip_tutorial()
     s.wait_for(r"(Biblioteca|Library)")
     for name, opened, in_library in results:
         title = s.find(re.escape(Path(name).stem) + ".*") or s.find(r"Dom Casmurro.*|Pride and Prejudice.*")
